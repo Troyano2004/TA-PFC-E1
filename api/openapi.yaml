@@ -1,0 +1,2922 @@
+# Contrato OpenAPI de SIC-UTEQ (entrega 2). Validar con: npx @redocly/cli lint api/openapi.yaml
+openapi: 3.0.3
+info:
+  title: API de SIC-UTEQ
+  version: 1.0.0
+  license:
+    name: Uso académico (UTEQ)
+    url: https://www.uteq.edu.ec
+  description: 'Contrato del Sistema distribuido de gestión de la Unidad de Integración Curricular (PFC de Aplicaciones Distribuidas,
+    UTEQ, grupo BMRZ).
+
+
+    Todas las rutas entran por el API Gateway (puerto 8080), que valida el JWT, aplica el límite de solicitudes y envía cada
+    prefijo a su servicio: /api/v1/auth y /api/v1/usuarios a ms-usuarios, /api/v1/propuestas a ms-propuestas, /api/v1/documentos
+    y /api/v1/tutorias a ms-documentos, /api/v1/sustentaciones y /api/v1/actas a ms-evaluacion, /api/v1/notificaciones a ms-notificaciones.
+
+
+    Reglas: recursos en plural y sin verbos; versión en la ruta (/v1); listados paginados con pagina (desde 1) y tamano (máximo
+    100); todos los errores en application/problem+json con el esquema Problema.
+
+
+    La extensión x-estado de cada operación dice si ya responde en la prueba de concepto (implementado) o se construye en
+    la Semana 7 (diseñado). x-historias lista las historias de usuario que atiende.'
+servers:
+  - url: http://localhost:8080
+    description: API Gateway en Docker Compose
+security:
+  - bearerAuth: []
+tags:
+  - name: Autenticación
+    description: 'ms-usuarios: inicio de sesión y renovación del token'
+  - name: Usuarios
+    description: ms-usuarios
+  - name: Propuestas
+    description: 'ms-propuestas: temas, propuestas y decisión de la comisión'
+  - name: Documentos
+    description: 'ms-documentos: versiones, revisión y comprobante'
+  - name: Tutorías
+    description: 'ms-documentos: planificación y actas de tutoría'
+  - name: Evaluación
+    description: 'ms-evaluacion: tribunal, calificaciones y actas'
+  - name: Notificaciones
+    description: 'ms-notificaciones: avisos del usuario'
+paths:
+  /api/v1/auth/login:
+    post:
+      tags:
+        - Autenticación
+      summary: Iniciar sesión
+      description: 'Recibe el correo y la contraseña y devuelve el JWT de acceso (RS256, máximo 60 minutos, RNF-08) y un token
+
+        de renovación de un solo uso. Es público. El gateway limita esta ruta a 5 peticiones por segundo por IP
+
+        (ráfaga de 10) para frenar intentos repetidos de adivinar contraseñas.'
+      operationId: iniciarSesion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credenciales'
+            example:
+              correo: acedeno@uteq.example
+              contrasena: '********'
+      responses:
+        '200':
+          description: Sesión iniciada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sesion'
+              example:
+                tokenAcceso: eyJraWQiOiJzaWMtM2Y5YTFjMmQ0ZTViNmE3OCIsImFsZyI6IlJTMjU2In0.eyJpc3MiOiJzaWMtdXRlcSIsInN1YiI6IjEiLCJyb2wiOiJFU1RVRElBTlRFIn0.firma
+                tipo: Bearer
+                expiraEnSegundos: 3600
+                tokenRenovacion: q4H9sV0pZtB2mXc7Lw1eR8yKj3NfUa6TgD5oPiS0bEw
+                usuario:
+                  id: 1
+                  nombres: Andrea Paola Cedeño Mora
+                  correo: acedeno@uteq.example
+                  rol: ESTUDIANTE
+        '400':
+          description: Falta el correo o la contraseña, o el correo no tiene formato válido
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Bad Request
+                status: 400
+                detail: La petición tiene datos incompletos o con formato incorrecto
+                instance: /api/v1/auth/login
+                codigo: DATOS_INVALIDOS
+                fecha: '2026-12-04T10:15:00-05:00'
+                errores:
+                  - campo: correo
+                    mensaje: no es un correo válido
+        '401':
+          description: El correo o la contraseña no son correctos. El mensaje es el mismo en los dos casos para no revelar
+            qué correos existen
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Unauthorized
+                status: 401
+                detail: El correo o la contraseña no son correctos
+                instance: /api/v1/auth/login
+                codigo: CREDENCIALES_INVALIDAS
+                fecha: '2026-12-04T10:15:00-05:00'
+                errores: []
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+      x-estado: implementado
+      x-historias:
+        - RNF-08
+      security: []
+  /api/v1/auth/renovar:
+    post:
+      tags:
+        - Autenticación
+      summary: Renovar el token de acceso
+      description: 'Cambia un token de renovación vigente por una sesión nueva. El token usado se revoca: cada token de
+
+        renovación sirve una sola vez y dura 8 horas. Es público, con el mismo límite por IP del inicio de sesión.'
+      operationId: renovarToken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PeticionRenovacion'
+            example:
+              tokenRenovacion: q4H9sV0pZtB2mXc7Lw1eR8yKj3NfUa6TgD5oPiS0bEw
+      responses:
+        '200':
+          description: Sesión renovada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sesion'
+              example:
+                tokenAcceso: eyJraWQiOiJzaWMtM2Y5YTFjMmQ0ZTViNmE3OCIsImFsZyI6IlJTMjU2In0.eyJpc3MiOiJzaWMtdXRlcSIsInN1YiI6IjEiLCJyb2wiOiJFU1RVRElBTlRFIn0.firma
+                tipo: Bearer
+                expiraEnSegundos: 3600
+                tokenRenovacion: q4H9sV0pZtB2mXc7Lw1eR8yKj3NfUa6TgD5oPiS0bEw
+                usuario:
+                  id: 1
+                  nombres: Andrea Paola Cedeño Mora
+                  correo: acedeno@uteq.example
+                  rol: ESTUDIANTE
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          description: El token de renovación no existe, ya se usó o venció
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Unauthorized
+                status: 401
+                detail: El token de renovación no existe, ya se usó o está vencido. Inicie sesión otra vez
+                instance: /api/v1/auth/renovar
+                codigo: RENOVACION_INVALIDA
+                fecha: '2026-12-04T10:15:00-05:00'
+                errores: []
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+      x-estado: implementado
+      x-historias:
+        - RNF-08
+      security: []
+  /api/v1/usuarios:
+    get:
+      tags:
+        - Usuarios
+      summary: Listar usuarios
+      description: Lista paginada de usuarios, con filtro opcional por rol. La usan la coordinación y los servicios que necesitan
+        docentes.
+      operationId: listarUsuarios
+      parameters:
+        - name: rol
+          in: query
+          required: false
+          description: Filtra por rol
+          schema:
+            $ref: '#/components/schemas/Rol'
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/Tamano'
+      responses:
+        '200':
+          description: Una página de usuarios
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaUsuarios'
+              example:
+                contenido:
+                  - id: 10
+                    nombres: Carlos Alberto Ruiz León
+                    correo: cruiz@uteq.example
+                    rol: DOCENTE
+                    carrera: Ingeniería de Software
+                pagina: 1
+                tamano: 20
+                totalElementos: 2
+                totalPaginas: 1
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+      x-estado: implementado
+  /api/v1/usuarios/yo:
+    get:
+      tags:
+        - Usuarios
+      summary: Consultar el usuario de la sesión
+      description: Devuelve el usuario dueño del JWT (claim sub).
+      operationId: consultarUsuarioActual
+      responses:
+        '200':
+          description: El usuario autenticado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Usuario'
+              example:
+                id: 1
+                nombres: Andrea Paola Cedeño Mora
+                correo: acedeno@uteq.example
+                rol: ESTUDIANTE
+                carrera: Ingeniería de Software
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+      x-estado: implementado
+  /api/v1/usuarios/{id}:
+    get:
+      tags:
+        - Usuarios
+      summary: Consultar un usuario
+      description: Devuelve nombre, correo, rol y carrera. ms-propuestas y ms-evaluacion lo llaman para armar sus respuestas
+        (I09 e I12).
+      operationId: consultarUsuario
+      parameters:
+        - $ref: '#/components/parameters/IdUsuario'
+      responses:
+        '200':
+          description: El usuario
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Usuario'
+              example:
+                id: 10
+                nombres: Carlos Alberto Ruiz León
+                correo: cruiz@uteq.example
+                rol: DOCENTE
+                carrera: Ingeniería de Software
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          description: No existe un usuario con ese id
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Not Found
+                status: 404
+                detail: No existe el usuario 99
+                instance: /api/v1/usuarios/99
+                codigo: USUARIO_NO_ENCONTRADO
+                fecha: '2026-12-04T10:15:00-05:00'
+                errores: []
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+      x-estado: implementado
+  /api/v1/propuestas:
+    get:
+      tags:
+        - Propuestas
+      summary: Listar propuestas
+      description: 'Lista paginada y ordenada por fecha de envío, de la más reciente a la más antigua. Lo que devuelve depende
+
+        del rol del JWT: el estudiante ve solo las suyas, el docente las que dirige y el coordinador todas.
+
+        No consulta a ms-usuarios: devuelve los id del estudiante y del tutor.'
+      operationId: listarPropuestas
+      parameters:
+        - name: estado
+          in: query
+          required: false
+          description: Filtra por estado
+          schema:
+            $ref: '#/components/schemas/EstadoPropuesta'
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/Tamano'
+      responses:
+        '200':
+          description: Una página de propuestas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaPropuestas'
+              example:
+                contenido:
+                  - id: 3
+                    titulo: Plataforma web para la reserva de laboratorios de la facultad
+                    estado: ENVIADA
+                    fechaEnvio: '2026-11-18'
+                    idEstudiante: 3
+                    idTutor: 10
+                pagina: 1
+                tamano: 20
+                totalElementos: 1
+                totalPaginas: 1
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+      x-estado: implementado
+      x-historias:
+        - HU-02
+    post:
+      tags:
+        - Propuestas
+      summary: Registrar una propuesta
+      description: 'El estudiante autenticado registra su propuesta y elige tutor. El estudiante sale del JWT. Se rechaza
+
+        si ya tiene una propuesta enviada, en revisión o aprobada, o si el tutor no es docente. Queda en estado ENVIADA.
+
+        En la Semana 7 se agrega el PDF de la propuesta (multipart, hasta 10 MB) y la condición de tener el tema aprobado
+        (HU-12).'
+      operationId: registrarPropuesta
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NuevaPropuesta'
+            example:
+              titulo: Plataforma web para la reserva de laboratorios de la facultad
+              resumen: Aplicación web para reservar laboratorios por horas.
+              idTutor: 10
+      responses:
+        '201':
+          description: Propuesta registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropuestaResumen'
+              example:
+                id: 101
+                titulo: Plataforma web para la reserva de laboratorios de la facultad
+                estado: ENVIADA
+                fechaEnvio: '2026-12-04'
+                idEstudiante: 1
+                idTutor: 10
+          headers:
+            Location:
+              description: Ruta del recurso creado
+              schema:
+                type: string
+                example: /api/v1/propuestas/101
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          description: El tutor indicado no existe
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Not Found
+                status: 404
+                detail: No existe el usuario 99
+                instance: /api/v1/propuestas
+                codigo: TUTOR_NO_ENCONTRADO
+                fecha: '2026-12-04T10:15:00-05:00'
+                errores: []
+        '409':
+          description: El estudiante ya tiene una propuesta activa
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Conflict
+                status: 409
+                detail: Ya tiene una propuesta enviada, en revisión o aprobada
+                instance: /api/v1/propuestas
+                codigo: PROPUESTA_EXISTENTE
+                fecha: '2026-12-04T10:15:00-05:00'
+                errores: []
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+      x-estado: implementado
+      x-historias:
+        - HU-01
+  /api/v1/propuestas/{id}:
+    get:
+      tags:
+        - Propuestas
+      summary: Consultar una propuesta
+      description: 'Respuesta combinada: la propuesta sale de ms-propuestas y los datos del estudiante y del tutor, de ms-usuarios.
+
+        Si ms-usuarios no responde, se usa la copia en caché (máximo 10 minutos) y datosUsuarioDesde vale "cache".
+
+        Si no hay copia, responde 503 en menos de 2,5 s (RNF-05).'
+      operationId: consultarPropuesta
+      parameters:
+        - $ref: '#/components/parameters/IdPropuesta'
+      responses:
+        '200':
+          description: La propuesta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropuestaDetalle'
+              example:
+                id: 1
+                titulo: Aplicación móvil para el seguimiento de prácticas preprofesionales
+                resumen: Aplicación Android para que el estudiante registre sus horas de práctica y el tutor las valide.
+                estado: EN_REVISION
+                fechaEnvio: '2026-11-10'
+                estudiante:
+                  id: 1
+                  nombres: Andrea Paola Cedeño Mora
+                  correo: acedeno@uteq.example
+                  rol: ESTUDIANTE
+                tutor:
+                  id: 10
+                  nombres: Carlos Alberto Ruiz León
+                  correo: cruiz@uteq.example
+                  rol: DOCENTE
+                observaciones: null
+                fechaDecision: null
+                datosUsuarioDesde: ms-usuarios
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          description: No existe la propuesta
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Not Found
+                status: 404
+                detail: No existe la propuesta 999
+                instance: /api/v1/propuestas/999
+                codigo: PROPUESTA_NO_ENCONTRADA
+                fecha: '2026-12-04T10:15:00-05:00'
+                errores: []
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+      x-estado: implementado
+      x-historias:
+        - HU-02
+  /api/v1/propuestas/{id}/decision:
+    put:
+      tags:
+        - Propuestas
+      summary: Registrar la decisión de la comisión
+      description: 'El coordinador o la comisión aprueba o rechaza la propuesta. Un rechazo exige observaciones. Solo se decide
+        una
+
+        propuesta ENVIADA o EN_REVISION. Se usa PUT porque la decisión es un valor único de la propuesta. En la misma
+
+        transacción se guarda el evento propuesta.decidida en la tabla de salida, que después se publica en RabbitMQ.'
+      operationId: decidirPropuesta
+      parameters:
+        - $ref: '#/components/parameters/IdPropuesta'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PeticionDecision'
+            example:
+              decision: RECHAZADA
+              observaciones: El alcance no corresponde a un trabajo de titulación
+      responses:
+        '200':
+          description: Decisión registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropuestaResumen'
+              example:
+                id: 3
+                titulo: Plataforma web para la reserva de laboratorios de la facultad
+                estado: APROBADA
+                fechaEnvio: '2026-11-18'
+                idEstudiante: 3
+                idTutor: 10
+        '400':
+          description: Falta la decisión o se rechazó sin observaciones
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Bad Request
+                status: 400
+                detail: Para rechazar una propuesta hay que registrar las observaciones
+                instance: /api/v1/propuestas/3/decision
+                codigo: OBSERVACIONES_OBLIGATORIAS
+                fecha: '2026-12-04T10:15:00-05:00'
+                errores: []
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          description: No existe la propuesta
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Not Found
+                status: 404
+                detail: No existe la propuesta 999
+                instance: /api/v1/propuestas/999/decision
+                codigo: PROPUESTA_NO_ENCONTRADA
+                fecha: '2026-12-04T10:15:00-05:00'
+                errores: []
+        '409':
+          description: La propuesta ya fue decidida u otra persona la modificó al mismo tiempo
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Conflict
+                status: 409
+                detail: La propuesta 2 ya está APROBADA y no admite otra decisión
+                instance: /api/v1/propuestas/2/decision
+                codigo: ESTADO_NO_PERMITE_DECISION
+                fecha: '2026-12-04T10:15:00-05:00'
+                errores: []
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+      x-estado: implementado
+      x-historias:
+        - HU-02
+  /api/v1/propuestas/temas:
+    post:
+      tags:
+        - Propuestas
+      summary: Registrar un tema
+      description: El estudiante registra el tema antes de preparar la propuesta. Solo dentro de las fechas del cronograma
+        (RB-03).
+      operationId: registrarTema
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NuevoTema'
+            example:
+              tema: Detección de plagio en código fuente de prácticas de programación
+              periodo: 2026-2027
+      responses:
+        '201':
+          description: Tema registrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tema'
+              example:
+                id: 7
+                tema: Detección de plagio en código fuente de prácticas de programación
+                estado: PENDIENTE
+                idEstudiante: 1
+                periodo: 2026-2027
+                observaciones: null
+                fechaRegistro: '2026-12-01T09:00:00-05:00'
+          headers:
+            Location:
+              description: Ruta del recurso creado
+              schema:
+                type: string
+                example: /api/v1/propuestas/temas/7
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '409':
+          description: Fuera de las fechas del cronograma
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Conflict
+                status: 409
+                detail: El registro de temas cerró el 2026-11-30
+                instance: /api/v1/propuestas/temas
+                codigo: FUERA_DE_CRONOGRAMA
+                fecha: '2026-12-04T10:15:00-05:00'
+                errores: []
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+      x-estado: diseñado
+      x-historias:
+        - HU-12
+    get:
+      tags:
+        - Propuestas
+      summary: Listar temas
+      description: La comisión ve los temas pendientes; el estudiante, los suyos.
+      operationId: listarTemas
+      parameters:
+        - name: estado
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/EstadoTema'
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/Tamano'
+      responses:
+        '200':
+          description: Una página de temas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaTemas'
+              example:
+                contenido:
+                  - id: 7
+                    tema: Detección de plagio en código fuente de prácticas de programación
+                    estado: PENDIENTE
+                    idEstudiante: 1
+                    periodo: 2026-2027
+                    observaciones: null
+                    fechaRegistro: '2026-12-01T09:00:00-05:00'
+                pagina: 1
+                tamano: 20
+                totalElementos: 1
+                totalPaginas: 1
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+      x-estado: diseñado
+      x-historias:
+        - HU-12
+  /api/v1/propuestas/temas/{id}/decision:
+    put:
+      tags:
+        - Propuestas
+      summary: Aprobar o rechazar un tema
+      description: La comisión decide el tema. Sin observaciones no se guarda un rechazo. Publica tema.decidido.
+      operationId: decidirTema
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            example: 7
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PeticionDecision'
+            example:
+              decision: APROBADA
+              observaciones: null
+      responses:
+        '200':
+          description: Decisión registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tema'
+              example:
+                id: 7
+                tema: Detección de plagio en código fuente de prácticas de programación
+                estado: APROBADO
+                idEstudiante: 1
+                periodo: 2026-2027
+                observaciones: null
+                fechaRegistro: '2026-12-01T09:00:00-05:00'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          description: No existe el tema
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Not Found
+                status: 404
+                detail: No existe el tema 70
+                instance: /api/v1/propuestas/temas/70/decision
+                codigo: TEMA_NO_ENCONTRADO
+                fecha: '2026-12-04T10:15:00-05:00'
+                errores: []
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+        '409':
+          description: El tema ya fue decidido
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Conflict
+                status: 409
+                detail: El tema 7 ya está APROBADO
+                instance: /api/v1/propuestas/temas/7/decision
+                codigo: ESTADO_NO_PERMITE_DECISION
+                fecha: '2026-12-04T10:15:00-05:00'
+                errores: []
+      x-estado: diseñado
+      x-historias:
+        - HU-12
+  /api/v1/documentos:
+    post:
+      tags:
+        - Documentos
+      summary: Subir una versión de un documento
+      description: 'El estudiante sube un PDF de hasta 10 MB: anteproyecto final, proyecto final o documento habilitante.
+        Cada subida
+
+        crea una versión nueva y nunca borra la anterior. Antes de aceptar el primer documento, ms-documentos confirma con
+
+        ms-propuestas que la propuesta está APROBADA (I10). La entrega se confirma cuando el archivo quedó guardado y se registra
+
+        la hora de recepción y el SHA-256 del archivo. Publica documento.enviado.'
+      operationId: subirDocumento
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/NuevoDocumento'
+            encoding:
+              archivo:
+                contentType: application/pdf
+            example:
+              idPropuesta: 2
+              tipo: PROYECTO_FINAL
+              archivo: (binario PDF)
+      responses:
+        '201':
+          description: Versión guardada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Documento'
+              example:
+                id: 41
+                idPropuesta: 2
+                tipo: PROYECTO_FINAL
+                version: 2
+                nombreArchivo: proyecto-vera-v2.pdf
+                tamanoBytes: 4718592
+                sha256: 9b74c9897bac770ffc029102a200c5de1a4f1b8e6d1f2a3b4c5d6e7f8091a2b3
+                estado: EN_REVISION
+                fechaRecepcion: '2026-12-04T18:45:00-05:00'
+                observaciones: []
+                urlDescarga: /api/v1/documentos/41/archivo
+          headers:
+            Location:
+              description: Ruta del recurso creado
+              schema:
+                type: string
+                example: /api/v1/documentos/41
+        '400':
+          description: No es PDF o supera los 10 MB
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Bad Request
+                status: 400
+                detail: El documento debe ser un PDF de hasta 10 MB
+                instance: /api/v1/documentos
+                codigo: ARCHIVO_INVALIDO
+                fecha: '2026-12-04T10:15:00-05:00'
+                errores:
+                  - campo: archivo
+                    mensaje: el archivo pesa 14 MB
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '409':
+          description: La propuesta no está aprobada
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Conflict
+                status: 409
+                detail: La propuesta 3 todavía no está aprobada
+                instance: /api/v1/documentos
+                codigo: PROPUESTA_NO_APROBADA
+                fecha: '2026-12-04T10:15:00-05:00'
+                errores: []
+        '413':
+          description: El cuerpo supera el tamaño que acepta el gateway
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Content Too Large
+                status: 413
+                detail: El archivo supera los 10 MB
+                instance: /api/v1/documentos
+                codigo: ARCHIVO_DEMASIADO_GRANDE
+                fecha: '2026-12-04T10:15:00-05:00'
+                errores: []
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+      x-estado: diseñado
+      x-historias:
+        - HU-05
+        - HU-10
+        - HU-08
+    get:
+      tags:
+        - Documentos
+      summary: Listar documentos
+      description: Versiones de los documentos de una propuesta, la más reciente primero.
+      operationId: listarDocumentos
+      parameters:
+        - name: idPropuesta
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+            example: 2
+        - name: tipo
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/TipoDocumento'
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/Tamano'
+      responses:
+        '200':
+          description: Una página de documentos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaDocumentos'
+              example:
+                contenido:
+                  - id: 41
+                    idPropuesta: 2
+                    tipo: PROYECTO_FINAL
+                    version: 2
+                    nombreArchivo: proyecto-vera-v2.pdf
+                    tamanoBytes: 4718592
+                    sha256: 9b74c9897bac770ffc029102a200c5de1a4f1b8e6d1f2a3b4c5d6e7f8091a2b3
+                    estado: EN_REVISION
+                    fechaRecepcion: '2026-12-04T18:45:00-05:00'
+                    observaciones: []
+                    urlDescarga: /api/v1/documentos/41/archivo
+                pagina: 1
+                tamano: 20
+                totalElementos: 1
+                totalPaginas: 1
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+      x-estado: diseñado
+      x-historias:
+        - HU-05
+  /api/v1/documentos/{id}:
+    get:
+      tags:
+        - Documentos
+      summary: Consultar un documento
+      description: Metadatos, estado de revisión y observaciones de una versión.
+      operationId: consultarDocumento
+      parameters:
+        - $ref: '#/components/parameters/IdDocumento'
+      responses:
+        '200':
+          description: El documento
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Documento'
+              example:
+                id: 41
+                idPropuesta: 2
+                tipo: PROYECTO_FINAL
+                version: 2
+                nombreArchivo: proyecto-vera-v2.pdf
+                tamanoBytes: 4718592
+                sha256: 9b74c9897bac770ffc029102a200c5de1a4f1b8e6d1f2a3b4c5d6e7f8091a2b3
+                estado: EN_REVISION
+                fechaRecepcion: '2026-12-04T18:45:00-05:00'
+                observaciones: []
+                urlDescarga: /api/v1/documentos/41/archivo
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          description: No existe el documento
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Not Found
+                status: 404
+                detail: No existe el documento 999
+                instance: /api/v1/documentos/999
+                codigo: DOCUMENTO_NO_ENCONTRADO
+                fecha: '2026-12-04T10:15:00-05:00'
+                errores: []
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+      x-estado: diseñado
+      x-historias:
+        - HU-05
+  /api/v1/documentos/{id}/revision:
+    put:
+      tags:
+        - Documentos
+      summary: Registrar la revisión de un documento
+      description: 'El director aprueba el documento o pide correcciones (HU-04 y RF-05), o la coordinación marca un habilitante
+        como
+
+        válido o inválido (HU-08). Las observaciones son obligatorias si no se aprueba. Al validar se fija el SHA-256 que
+
+        después se comprueba en la legalización (HU-11). Publica documento.observado o documento.aprobado.'
+      operationId: revisarDocumento
+      parameters:
+        - $ref: '#/components/parameters/IdDocumento'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PeticionRevision'
+            example:
+              resultado: CORRECCION_REQUERIDA
+              observaciones: Corregir la sección 3.2
+      responses:
+        '200':
+          description: Revisión registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Documento'
+              example:
+                id: 41
+                idPropuesta: 2
+                tipo: PROYECTO_FINAL
+                version: 2
+                nombreArchivo: proyecto-vera-v2.pdf
+                tamanoBytes: 4718592
+                sha256: 9b74c9897bac770ffc029102a200c5de1a4f1b8e6d1f2a3b4c5d6e7f8091a2b3
+                estado: CORRECCION_REQUERIDA
+                fechaRecepcion: '2026-12-04T18:45:00-05:00'
+                observaciones:
+                  - autor: 10
+                    texto: Corregir la sección 3.2
+                    fecha: '2026-12-05T09:00:00-05:00'
+                urlDescarga: /api/v1/documentos/41/archivo
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          description: No existe el documento
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Not Found
+                status: 404
+                detail: No existe el documento 999
+                instance: /api/v1/documentos/999/revision
+                codigo: DOCUMENTO_NO_ENCONTRADO
+                fecha: '2026-12-04T10:15:00-05:00'
+                errores: []
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+        '409':
+          description: El documento ya fue revisado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Conflict
+                status: 409
+                detail: El documento 41 ya está APROBADO
+                instance: /api/v1/documentos/41/revision
+                codigo: ESTADO_NO_PERMITE_REVISION
+                fecha: '2026-12-04T10:15:00-05:00'
+                errores: []
+      x-estado: diseñado
+      x-historias:
+        - HU-08
+        - HU-05
+  /api/v1/documentos/{id}/comprobante:
+    get:
+      tags:
+        - Documentos
+      summary: Descargar el comprobante de entrega
+      description: PDF con la hora de recepción y el SHA-256 de la versión (HU-05).
+      operationId: descargarComprobante
+      parameters:
+        - $ref: '#/components/parameters/IdDocumento'
+      responses:
+        '200':
+          description: Comprobante en PDF
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          description: No existe el documento
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Not Found
+                status: 404
+                detail: No existe el documento 999
+                instance: /api/v1/documentos/999/comprobante
+                codigo: DOCUMENTO_NO_ENCONTRADO
+                fecha: '2026-12-04T10:15:00-05:00'
+                errores: []
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+      x-estado: diseñado
+      x-historias:
+        - HU-05
+  /api/v1/tutorias:
+    post:
+      tags:
+        - Tutorías
+      summary: Planificar una tutoría
+      description: El director agenda una reunión con su estudiante. No se permite si la propuesta no tiene director. Publica
+        tutoria.planificada.
+      operationId: planificarTutoria
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NuevaTutoria'
+            example:
+              idPropuesta: 2
+              fecha: '2026-12-09'
+              hora: '15:00'
+              modalidad: VIRTUAL
+              objetivo: Revisar el capítulo de metodología
+      responses:
+        '201':
+          description: Tutoría planificada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tutoria'
+              example:
+                id: 15
+                idPropuesta: 2
+                fecha: '2026-12-09'
+                hora: '15:00'
+                modalidad: VIRTUAL
+                objetivo: Revisar el capítulo de metodología
+                estado: PLANIFICADA
+          headers:
+            Location:
+              description: Ruta del recurso creado
+              schema:
+                type: string
+                example: /api/v1/tutorias/15
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '409':
+          description: La propuesta no tiene director asignado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Conflict
+                status: 409
+                detail: La propuesta 3 no tiene director asignado
+                instance: /api/v1/tutorias
+                codigo: SIN_DIRECTOR
+                fecha: '2026-12-04T10:15:00-05:00'
+                errores: []
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+      x-estado: diseñado
+      x-historias:
+        - HU-13
+    get:
+      tags:
+        - Tutorías
+      summary: Listar tutorías
+      description: Tutorías de una propuesta, con cuántas tiene en el corte actual (mínimo 5, Art. 57).
+      operationId: listarTutorias
+      parameters:
+        - name: idPropuesta
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+            example: 2
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/Tamano'
+      responses:
+        '200':
+          description: Una página de tutorías
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaTutorias'
+              example:
+                contenido:
+                  - id: 15
+                    idPropuesta: 2
+                    fecha: '2026-12-09'
+                    hora: '15:00'
+                    modalidad: VIRTUAL
+                    objetivo: Revisar el capítulo de metodología
+                    estado: PLANIFICADA
+                pagina: 1
+                tamano: 20
+                totalElementos: 1
+                totalPaginas: 1
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+      x-estado: diseñado
+      x-historias:
+        - HU-13
+        - HU-04
+  /api/v1/tutorias/{id}/acta:
+    put:
+      tags:
+        - Tutorías
+      summary: Registrar el acta de una tutoría
+      description: El director registra lugar, participantes y acuerdos. Si la firma digital falla, el acta queda PENDIENTE_FIRMA.
+      operationId: registrarActaTutoria
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            example: 15
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActaTutoria'
+            example:
+              lugar: Zoom
+              participantes:
+                - 3
+                - 10
+              acuerdos: Entregar la metodología corregida el 16 de diciembre
+      responses:
+        '200':
+          description: Acta registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tutoria'
+              example:
+                id: 15
+                idPropuesta: 2
+                fecha: '2026-12-09'
+                hora: '15:00'
+                modalidad: VIRTUAL
+                objetivo: Revisar el capítulo de metodología
+                estado: REALIZADA
+                acta:
+                  lugar: Zoom
+                  participantes:
+                    - 3
+                    - 10
+                  acuerdos: Entregar la metodología corregida el 16 de diciembre
+                  estadoFirma: FIRMADA
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          description: No existe la tutoría
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Not Found
+                status: 404
+                detail: No existe la tutoría 99
+                instance: /api/v1/tutorias/99/acta
+                codigo: TUTORIA_NO_ENCONTRADA
+                fecha: '2026-12-04T10:15:00-05:00'
+                errores: []
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+      x-estado: diseñado
+      x-historias:
+        - HU-04
+  /api/v1/sustentaciones:
+    post:
+      tags:
+        - Evaluación
+      summary: Registrar director, tribunal y sustentación
+      description: 'La coordinación registra la resolución del Consejo Directivo con el tribunal (presidente y dos miembros)
+        y la fecha.
+
+        Antes confirma con ms-documentos que el director aprobó el documento (I11). Si se registra después de los 15 días
+
+        hábiles del Art. 49, se marca fueraDePlazo. Publica sustentacion.agendada.'
+      operationId: registrarSustentacion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NuevaSustentacion'
+            example:
+              idPropuesta: 2
+              fecha: '2027-02-15T09:00:00-05:00'
+              lugar: Sala de grados FCCDD
+              modalidad: PRESENCIAL
+              resolucionConsejo: CD-FCCDD-2026-118
+              tribunal:
+                - idDocente: 11
+                  funcion: PRESIDENTE
+                - idDocente: 12
+                  funcion: MIEMBRO
+                - idDocente: 13
+                  funcion: MIEMBRO
+      responses:
+        '201':
+          description: Sustentación registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sustentacion'
+              example:
+                id: 5
+                idPropuesta: 2
+                fecha: '2027-02-15T09:00:00-05:00'
+                lugar: Sala de grados FCCDD
+                modalidad: PRESENCIAL
+                resolucionConsejo: CD-FCCDD-2026-118
+                tribunal:
+                  - idDocente: 11
+                    funcion: PRESIDENTE
+                  - idDocente: 12
+                    funcion: MIEMBRO
+                  - idDocente: 13
+                    funcion: MIEMBRO
+                calificaciones: []
+                fueraDePlazo: false
+          headers:
+            Location:
+              description: Ruta del recurso creado
+              schema:
+                type: string
+                example: /api/v1/sustentaciones/5
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '409':
+          description: El documento no está aprobado por el director
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Conflict
+                status: 409
+                detail: El director todavía no aprueba el documento de la propuesta 2
+                instance: /api/v1/sustentaciones
+                codigo: DOCUMENTO_NO_APROBADO
+                fecha: '2026-12-04T10:15:00-05:00'
+                errores: []
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+      x-estado: diseñado
+      x-historias:
+        - HU-09
+  /api/v1/sustentaciones/{id}:
+    get:
+      tags:
+        - Evaluación
+      summary: Consultar una sustentación
+      description: Tribunal, fecha y calificaciones confirmadas.
+      operationId: consultarSustentacion
+      parameters:
+        - $ref: '#/components/parameters/IdSustentacion'
+      responses:
+        '200':
+          description: La sustentación
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sustentacion'
+              example:
+                id: 5
+                idPropuesta: 2
+                fecha: '2027-02-15T09:00:00-05:00'
+                lugar: Sala de grados FCCDD
+                modalidad: PRESENCIAL
+                resolucionConsejo: CD-FCCDD-2026-118
+                tribunal:
+                  - idDocente: 11
+                    funcion: PRESIDENTE
+                  - idDocente: 12
+                    funcion: MIEMBRO
+                  - idDocente: 13
+                    funcion: MIEMBRO
+                calificaciones:
+                  - idDocente: 11
+                    criterios:
+                      - criterio: Dominio del tema
+                        puntaje: 9.0
+                      - criterio: Presentación
+                        puntaje: 8.5
+                    subtotal: 8.75
+                    observaciones: Profundizar la discusión de resultados
+                    confirmada: true
+                    fechaRegistro: '2027-02-15T11:20:00-05:00'
+                fueraDePlazo: false
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          description: No existe la sustentación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Not Found
+                status: 404
+                detail: No existe la sustentación 99
+                instance: /api/v1/sustentaciones/99
+                codigo: SUSTENTACION_NO_ENCONTRADA
+                fecha: '2026-12-04T10:15:00-05:00'
+                errores: []
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+      x-estado: diseñado
+      x-historias:
+        - HU-06
+  /api/v1/sustentaciones/{id}/calificaciones:
+    post:
+      tags:
+        - Evaluación
+      summary: Registrar la calificación de un miembro del tribunal
+      description: 'Cada miembro registra puntajes por criterio de la rúbrica. Se rechaza si falta un criterio. Una calificación
+
+        confirmada no se modifica: una corrección crea otra versión auditada (RNF-07). Es PC/EC: si no se puede confirmar
+
+        en la base primaria, responde 503 y no guarda nada.'
+      operationId: registrarCalificacion
+      parameters:
+        - $ref: '#/components/parameters/IdSustentacion'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NuevaCalificacion'
+            example:
+              criterios:
+                - criterio: Dominio del tema
+                  puntaje: 9.0
+                - criterio: Presentación
+                  puntaje: 8.5
+              observaciones: Profundizar la discusión de resultados
+      responses:
+        '201':
+          description: Calificación confirmada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Calificacion'
+              example:
+                idDocente: 11
+                criterios:
+                  - criterio: Dominio del tema
+                    puntaje: 9.0
+                  - criterio: Presentación
+                    puntaje: 8.5
+                subtotal: 8.75
+                observaciones: Profundizar la discusión de resultados
+                confirmada: true
+                fechaRegistro: '2027-02-15T11:20:00-05:00'
+          headers:
+            Location:
+              description: Ruta del recurso creado
+              schema:
+                type: string
+                example: /api/v1/sustentaciones/5/calificaciones/11
+        '400':
+          description: Falta un criterio de la rúbrica
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Bad Request
+                status: 400
+                detail: Faltan criterios por calificar
+                instance: /api/v1/sustentaciones/5/calificaciones
+                codigo: RUBRICA_INCOMPLETA
+                fecha: '2026-12-04T10:15:00-05:00'
+                errores:
+                  - campo: criterios[2]
+                    mensaje: Metodología sin puntaje
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          description: No existe la sustentación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Not Found
+                status: 404
+                detail: No existe la sustentación 99
+                instance: /api/v1/sustentaciones/99/calificaciones
+                codigo: SUSTENTACION_NO_ENCONTRADA
+                fecha: '2026-12-04T10:15:00-05:00'
+                errores: []
+        '409':
+          description: El docente ya confirmó su calificación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Conflict
+                status: 409
+                detail: La calificación ya está confirmada; use una corrección
+                instance: /api/v1/sustentaciones/5/calificaciones
+                codigo: CALIFICACION_CONFIRMADA
+                fecha: '2026-12-04T10:15:00-05:00'
+                errores: []
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+      x-estado: diseñado
+      x-historias:
+        - HU-06
+  /api/v1/actas:
+    post:
+      tags:
+        - Evaluación
+      summary: Generar el acta de calificación
+      description: 'Genera el PDF institucional con las calificaciones confirmadas en la base primaria. Si falta una, responde
+        409
+
+        indicando cuál. El acta generada es inmutable. Publica acta.generada.'
+      operationId: generarActa
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NuevaActa'
+            example:
+              idSustentacion: 5
+      responses:
+        '201':
+          description: Acta generada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Acta'
+              example:
+                id: 9
+                idSustentacion: 5
+                version: 1
+                notaFinal: 8.9
+                estado: GENERADA
+                sha256: 3a7bd3e2360a3d29eea436fcfb7e44c735d117c42d1c1835420b6b9942dd4f1b
+                fechaGeneracion: '2027-02-15T12:05:00-05:00'
+                legalizacion: null
+                urlDescarga: /api/v1/actas/9/archivo
+          headers:
+            Location:
+              description: Ruta del recurso creado
+              schema:
+                type: string
+                example: /api/v1/actas/9
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '409':
+          description: Falta una calificación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Conflict
+                status: 409
+                detail: Falta la calificación de Patricia Elena Mora Bravo (miembro)
+                instance: /api/v1/actas
+                codigo: CALIFICACION_PENDIENTE
+                fecha: '2026-12-04T10:15:00-05:00'
+                errores: []
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+      x-estado: diseñado
+      x-historias:
+        - HU-07
+  /api/v1/actas/{id}:
+    get:
+      tags:
+        - Evaluación
+      summary: Consultar un acta
+      description: Metadatos del acta y su legalización. El PDF se descarga en urlDescarga.
+      operationId: consultarActa
+      parameters:
+        - $ref: '#/components/parameters/IdActa'
+      responses:
+        '200':
+          description: El acta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Acta'
+              example:
+                id: 9
+                idSustentacion: 5
+                version: 1
+                notaFinal: 8.9
+                estado: GENERADA
+                sha256: 3a7bd3e2360a3d29eea436fcfb7e44c735d117c42d1c1835420b6b9942dd4f1b
+                fechaGeneracion: '2027-02-15T12:05:00-05:00'
+                legalizacion: null
+                urlDescarga: /api/v1/actas/9/archivo
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          description: No existe el acta
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Not Found
+                status: 404
+                detail: No existe el acta 99
+                instance: /api/v1/actas/99
+                codigo: ACTA_NO_ENCONTRADA
+                fecha: '2026-12-04T10:15:00-05:00'
+                errores: []
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+      x-estado: diseñado
+      x-historias:
+        - HU-07
+  /api/v1/actas/{id}/legalizacion:
+    post:
+      tags:
+        - Evaluación
+      summary: Legalizar un acta
+      description: Asesoría legal registra la legalización solo si el acta está validada y su SHA-256 no cambió. Si cambió,
+        marca el acta como alterada.
+      operationId: legalizarActa
+      parameters:
+        - $ref: '#/components/parameters/IdActa'
+      responses:
+        '201':
+          description: Legalización registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Acta'
+              example:
+                id: 9
+                idSustentacion: 5
+                version: 1
+                notaFinal: 8.9
+                estado: LEGALIZADA
+                sha256: 3a7bd3e2360a3d29eea436fcfb7e44c735d117c42d1c1835420b6b9942dd4f1b
+                fechaGeneracion: '2027-02-15T12:05:00-05:00'
+                legalizacion:
+                  registradaPor: 30
+                  fecha: '2027-02-20T10:00:00-05:00'
+                urlDescarga: /api/v1/actas/9/archivo
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          description: No existe el acta
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Not Found
+                status: 404
+                detail: No existe el acta 99
+                instance: /api/v1/actas/99/legalizacion
+                codigo: ACTA_NO_ENCONTRADA
+                fecha: '2026-12-04T10:15:00-05:00'
+                errores: []
+        '409':
+          description: El acta no está validada o fue alterada
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Conflict
+                status: 409
+                detail: La huella del acta 9 no coincide con la validada
+                instance: /api/v1/actas/9/legalizacion
+                codigo: ACTA_ALTERADA
+                fecha: '2026-12-04T10:15:00-05:00'
+                errores: []
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+      x-estado: diseñado
+      x-historias:
+        - HU-11
+  /api/v1/notificaciones:
+    get:
+      tags:
+        - Notificaciones
+      summary: Listar mis avisos
+      description: Avisos del usuario del JWT, los no leídos primero. Los mismos avisos llegan en vivo por /ws (STOMP).
+      operationId: listarNotificaciones
+      parameters:
+        - name: leida
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/Tamano'
+      responses:
+        '200':
+          description: Una página de avisos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaNotificaciones'
+              example:
+                contenido:
+                  - id: 301
+                    tipo: propuesta.decidida
+                    titulo: Su propuesta fue aprobada
+                    mensaje: La comisión aprobó la propuesta 3.
+                    leida: false
+                    fecha: '2026-12-04T10:16:02-05:00'
+                pagina: 1
+                tamano: 20
+                totalElementos: 1
+                totalPaginas: 1
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+      x-estado: diseñado
+      x-historias:
+        - HU-03
+  /api/v1/notificaciones/{id}/leida:
+    put:
+      tags:
+        - Notificaciones
+      summary: Marcar un aviso como leído
+      description: 'Idempotente: marcarlo dos veces deja el mismo resultado.'
+      operationId: marcarLeida
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            example: 301
+      responses:
+        '200':
+          description: Aviso actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notificacion'
+              example:
+                id: 301
+                tipo: propuesta.decidida
+                titulo: Su propuesta fue aprobada
+                mensaje: La comisión aprobó la propuesta 3.
+                leida: true
+                fecha: '2026-12-04T10:16:02-05:00'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          description: No existe el aviso
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Not Found
+                status: 404
+                detail: No existe el aviso 9
+                instance: /api/v1/notificaciones/9/leida
+                codigo: NOTIFICACION_NO_ENCONTRADA
+                fecha: '2026-12-04T10:15:00-05:00'
+                errores: []
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+      x-estado: diseñado
+      x-historias:
+        - HU-03
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT RS256 emitido por ms-usuarios en /api/v1/auth/login. Lleva sub (id), rol y correo. Dura como máximo
+        60 minutos.
+  parameters:
+    Pagina:
+      name: pagina
+      in: query
+      required: false
+      description: Número de página, empieza en 1
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    Tamano:
+      name: tamano
+      in: query
+      required: false
+      description: Elementos por página
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    IdUsuario:
+      name: id
+      in: path
+      required: true
+      description: Id del usuario
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+        example: 10
+    IdPropuesta:
+      name: id
+      in: path
+      required: true
+      description: Id de la propuesta
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+        example: 1
+    IdDocumento:
+      name: id
+      in: path
+      required: true
+      description: Id del documento
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+        example: 41
+    IdSustentacion:
+      name: id
+      in: path
+      required: true
+      description: Id de la sustentación
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+        example: 5
+    IdActa:
+      name: id
+      in: path
+      required: true
+      description: Id del acta
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+        example: 9
+  schemas:
+    Problema:
+      type: object
+      description: Formato único de error (RFC 9457, application/problem+json) en el gateway y en todos los servicios.
+      required:
+        - type
+        - title
+        - status
+        - detail
+        - instance
+        - codigo
+        - fecha
+        - errores
+      properties:
+        type:
+          type: string
+          example: about:blank
+        title:
+          type: string
+          example: Not Found
+        status:
+          type: integer
+          example: 404
+        detail:
+          type: string
+          description: Texto para mostrar al usuario
+          example: No existe la propuesta 999
+        instance:
+          type: string
+          description: Ruta que pidió el usuario
+          example: /api/v1/propuestas/999
+        codigo:
+          type: string
+          description: Código estable que la aplicación web reconoce sin leer el texto
+          example: PROPUESTA_NO_ENCONTRADA
+        fecha:
+          type: string
+          format: date-time
+          example: '2026-12-04T10:15:00-05:00'
+        errores:
+          type: array
+          description: Un elemento por cada campo inválido; vacío si el error no es de un campo
+          items:
+            type: object
+            required:
+              - campo
+              - mensaje
+            properties:
+              campo:
+                type: string
+                example: titulo
+              mensaje:
+                type: string
+                example: debe tener entre 10 y 250 caracteres
+    Rol:
+      type: string
+      enum:
+        - ESTUDIANTE
+        - DOCENTE
+        - COORDINADOR
+        - ADMINISTRADOR
+      example: DOCENTE
+    Credenciales:
+      type: object
+      required:
+        - correo
+        - contrasena
+      properties:
+        correo:
+          type: string
+          format: email
+          example: acedeno@uteq.example
+        contrasena:
+          type: string
+          format: password
+          example: '********'
+    PeticionRenovacion:
+      type: object
+      required:
+        - tokenRenovacion
+      properties:
+        tokenRenovacion:
+          type: string
+    UsuarioResumen:
+      type: object
+      required:
+        - id
+        - nombres
+        - correo
+        - rol
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 10
+        nombres:
+          type: string
+          example: Carlos Alberto Ruiz León
+        correo:
+          type: string
+          format: email
+          example: cruiz@uteq.example
+        rol:
+          $ref: '#/components/schemas/Rol'
+    Usuario:
+      allOf:
+        - $ref: '#/components/schemas/UsuarioResumen'
+        - type: object
+          required:
+            - carrera
+          properties:
+            carrera:
+              type: string
+              example: Ingeniería de Software
+    Sesion:
+      type: object
+      required:
+        - tokenAcceso
+        - tipo
+        - expiraEnSegundos
+        - tokenRenovacion
+        - usuario
+      properties:
+        tokenAcceso:
+          type: string
+          description: JWT RS256 con sub (id), rol y correo
+        tipo:
+          type: string
+          enum:
+            - Bearer
+        expiraEnSegundos:
+          type: integer
+          maximum: 3600
+          example: 3600
+        tokenRenovacion:
+          type: string
+          description: Token opaco de un solo uso, válido 8 horas
+        usuario:
+          $ref: '#/components/schemas/UsuarioResumen'
+    EstadoPropuesta:
+      type: string
+      enum:
+        - ENVIADA
+        - EN_REVISION
+        - APROBADA
+        - RECHAZADA
+      example: ENVIADA
+    NuevaPropuesta:
+      type: object
+      required:
+        - titulo
+        - resumen
+        - idTutor
+      properties:
+        titulo:
+          type: string
+          minLength: 10
+          maxLength: 250
+        resumen:
+          type: string
+          maxLength: 2000
+        idTutor:
+          type: integer
+          format: int64
+          minimum: 1
+    PeticionDecision:
+      type: object
+      required:
+        - decision
+      properties:
+        decision:
+          type: string
+          enum:
+            - APROBADA
+            - RECHAZADA
+        observaciones:
+          type: string
+          maxLength: 1000
+          nullable: true
+          description: Obligatorias si la decisión es RECHAZADA
+    PropuestaResumen:
+      type: object
+      required:
+        - id
+        - titulo
+        - estado
+        - fechaEnvio
+        - idEstudiante
+        - idTutor
+      properties:
+        id:
+          type: integer
+          format: int64
+        titulo:
+          type: string
+        estado:
+          $ref: '#/components/schemas/EstadoPropuesta'
+        fechaEnvio:
+          type: string
+          format: date
+        idEstudiante:
+          type: integer
+          format: int64
+        idTutor:
+          type: integer
+          format: int64
+    PropuestaDetalle:
+      type: object
+      required:
+        - id
+        - titulo
+        - resumen
+        - estado
+        - fechaEnvio
+        - estudiante
+        - tutor
+        - datosUsuarioDesde
+      properties:
+        id:
+          type: integer
+          format: int64
+        titulo:
+          type: string
+        resumen:
+          type: string
+        estado:
+          $ref: '#/components/schemas/EstadoPropuesta'
+        fechaEnvio:
+          type: string
+          format: date
+        estudiante:
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/UsuarioResumen'
+          nullable: true
+        tutor:
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/UsuarioResumen'
+          nullable: true
+        observaciones:
+          type: string
+          nullable: true
+        fechaDecision:
+          type: string
+          format: date-time
+          nullable: true
+        datosUsuarioDesde:
+          type: string
+          enum:
+            - ms-usuarios
+            - cache
+          description: cache = ms-usuarios no respondió y se usó la copia guardada (hasta 10 minutos)
+    EstadoTema:
+      type: string
+      enum:
+        - PENDIENTE
+        - APROBADO
+        - RECHAZADO
+    NuevoTema:
+      type: object
+      required:
+        - tema
+        - periodo
+      properties:
+        tema:
+          type: string
+          minLength: 10
+          maxLength: 250
+        periodo:
+          type: string
+          example: 2026-2027
+    Tema:
+      type: object
+      required:
+        - id
+        - tema
+        - estado
+        - idEstudiante
+        - periodo
+        - fechaRegistro
+      properties:
+        id:
+          type: integer
+          format: int64
+        tema:
+          type: string
+        estado:
+          $ref: '#/components/schemas/EstadoTema'
+        idEstudiante:
+          type: integer
+          format: int64
+        periodo:
+          type: string
+        observaciones:
+          type: string
+          nullable: true
+        fechaRegistro:
+          type: string
+          format: date-time
+    TipoDocumento:
+      type: string
+      enum:
+        - ANTEPROYECTO_FINAL
+        - PROYECTO_FINAL
+        - HABILITANTE
+    EstadoDocumento:
+      type: string
+      enum:
+        - EN_REVISION
+        - CORRECCION_REQUERIDA
+        - APROBADO
+        - VALIDO
+        - INVALIDO
+    NuevoDocumento:
+      type: object
+      required:
+        - idPropuesta
+        - tipo
+        - archivo
+      properties:
+        idPropuesta:
+          type: integer
+          format: int64
+        tipo:
+          $ref: '#/components/schemas/TipoDocumento'
+        archivo:
+          type: string
+          format: binary
+          description: PDF de hasta 10 MB
+    Observacion:
+      type: object
+      required:
+        - autor
+        - texto
+        - fecha
+      properties:
+        autor:
+          type: integer
+          format: int64
+        texto:
+          type: string
+        fecha:
+          type: string
+          format: date-time
+    Documento:
+      type: object
+      required:
+        - id
+        - idPropuesta
+        - tipo
+        - version
+        - nombreArchivo
+        - tamanoBytes
+        - sha256
+        - estado
+        - fechaRecepcion
+        - urlDescarga
+      properties:
+        id:
+          type: integer
+          format: int64
+        idPropuesta:
+          type: integer
+          format: int64
+        tipo:
+          $ref: '#/components/schemas/TipoDocumento'
+        version:
+          type: integer
+          minimum: 1
+        nombreArchivo:
+          type: string
+        tamanoBytes:
+          type: integer
+          format: int64
+          maximum: 10485760
+        sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        estado:
+          $ref: '#/components/schemas/EstadoDocumento'
+        fechaRecepcion:
+          type: string
+          format: date-time
+        observaciones:
+          type: array
+          items:
+            $ref: '#/components/schemas/Observacion'
+        urlDescarga:
+          type: string
+    PeticionRevision:
+      type: object
+      required:
+        - resultado
+      properties:
+        resultado:
+          type: string
+          enum:
+            - APROBADO
+            - CORRECCION_REQUERIDA
+            - VALIDO
+            - INVALIDO
+        observaciones:
+          type: string
+          maxLength: 2000
+          nullable: true
+    NuevaTutoria:
+      type: object
+      required:
+        - idPropuesta
+        - fecha
+        - hora
+        - modalidad
+        - objetivo
+      properties:
+        idPropuesta:
+          type: integer
+          format: int64
+        fecha:
+          type: string
+          format: date
+        hora:
+          type: string
+          pattern: ^[0-2][0-9]:[0-5][0-9]$
+        modalidad:
+          type: string
+          enum:
+            - PRESENCIAL
+            - VIRTUAL
+        objetivo:
+          type: string
+          maxLength: 500
+    ActaTutoria:
+      type: object
+      required:
+        - lugar
+        - participantes
+        - acuerdos
+      properties:
+        lugar:
+          type: string
+        participantes:
+          type: array
+          items:
+            type: integer
+            format: int64
+        acuerdos:
+          type: string
+        estadoFirma:
+          type: string
+          enum:
+            - FIRMADA
+            - PENDIENTE_FIRMA
+          readOnly: true
+    Tutoria:
+      type: object
+      required:
+        - id
+        - idPropuesta
+        - fecha
+        - hora
+        - modalidad
+        - objetivo
+        - estado
+      properties:
+        id:
+          type: integer
+          format: int64
+        idPropuesta:
+          type: integer
+          format: int64
+        fecha:
+          type: string
+          format: date
+        hora:
+          type: string
+        modalidad:
+          type: string
+          enum:
+            - PRESENCIAL
+            - VIRTUAL
+        objetivo:
+          type: string
+        estado:
+          type: string
+          enum:
+            - PLANIFICADA
+            - REALIZADA
+            - CANCELADA
+        acta:
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/ActaTutoria'
+          nullable: true
+    MiembroTribunal:
+      type: object
+      required:
+        - idDocente
+        - funcion
+      properties:
+        idDocente:
+          type: integer
+          format: int64
+        funcion:
+          type: string
+          enum:
+            - PRESIDENTE
+            - MIEMBRO
+    NuevaSustentacion:
+      type: object
+      required:
+        - idPropuesta
+        - fecha
+        - lugar
+        - modalidad
+        - resolucionConsejo
+        - tribunal
+      properties:
+        idPropuesta:
+          type: integer
+          format: int64
+        fecha:
+          type: string
+          format: date-time
+        lugar:
+          type: string
+        modalidad:
+          type: string
+          enum:
+            - PRESENCIAL
+            - VIRTUAL
+        resolucionConsejo:
+          type: string
+        tribunal:
+          type: array
+          minItems: 3
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/MiembroTribunal'
+    CriterioPuntaje:
+      type: object
+      required:
+        - criterio
+        - puntaje
+      properties:
+        criterio:
+          type: string
+        puntaje:
+          type: number
+          minimum: 0
+          maximum: 10
+    NuevaCalificacion:
+      type: object
+      required:
+        - criterios
+      properties:
+        criterios:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/CriterioPuntaje'
+        observaciones:
+          type: string
+          nullable: true
+    Calificacion:
+      type: object
+      required:
+        - idDocente
+        - criterios
+        - subtotal
+        - confirmada
+        - fechaRegistro
+      properties:
+        idDocente:
+          type: integer
+          format: int64
+        criterios:
+          type: array
+          items:
+            $ref: '#/components/schemas/CriterioPuntaje'
+        subtotal:
+          type: number
+        observaciones:
+          type: string
+          nullable: true
+        confirmada:
+          type: boolean
+        fechaRegistro:
+          type: string
+          format: date-time
+    Sustentacion:
+      type: object
+      required:
+        - id
+        - idPropuesta
+        - fecha
+        - lugar
+        - modalidad
+        - resolucionConsejo
+        - tribunal
+        - calificaciones
+        - fueraDePlazo
+      properties:
+        id:
+          type: integer
+          format: int64
+        idPropuesta:
+          type: integer
+          format: int64
+        fecha:
+          type: string
+          format: date-time
+        lugar:
+          type: string
+        modalidad:
+          type: string
+          enum:
+            - PRESENCIAL
+            - VIRTUAL
+        resolucionConsejo:
+          type: string
+        tribunal:
+          type: array
+          items:
+            $ref: '#/components/schemas/MiembroTribunal'
+        calificaciones:
+          type: array
+          items:
+            $ref: '#/components/schemas/Calificacion'
+        fueraDePlazo:
+          type: boolean
+          description: true si se registró después de los 15 días hábiles del Art. 49
+    NuevaActa:
+      type: object
+      required:
+        - idSustentacion
+      properties:
+        idSustentacion:
+          type: integer
+          format: int64
+    Acta:
+      type: object
+      required:
+        - id
+        - idSustentacion
+        - version
+        - notaFinal
+        - estado
+        - sha256
+        - fechaGeneracion
+        - urlDescarga
+      properties:
+        id:
+          type: integer
+          format: int64
+        idSustentacion:
+          type: integer
+          format: int64
+        version:
+          type: integer
+        notaFinal:
+          type: number
+        estado:
+          type: string
+          enum:
+            - GENERADA
+            - VALIDADA
+            - LEGALIZADA
+            - ALTERADA
+        sha256:
+          type: string
+        fechaGeneracion:
+          type: string
+          format: date-time
+        legalizacion:
+          type: object
+          nullable: true
+          properties:
+            registradaPor:
+              type: integer
+              format: int64
+            fecha:
+              type: string
+              format: date-time
+        urlDescarga:
+          type: string
+    Notificacion:
+      type: object
+      required:
+        - id
+        - tipo
+        - titulo
+        - mensaje
+        - leida
+        - fecha
+      properties:
+        id:
+          type: integer
+          format: int64
+        tipo:
+          type: string
+          description: Tipo del evento que generó el aviso
+        titulo:
+          type: string
+        mensaje:
+          type: string
+        leida:
+          type: boolean
+        fecha:
+          type: string
+          format: date-time
+    PaginaUsuarios:
+      type: object
+      required:
+        - contenido
+        - pagina
+        - tamano
+        - totalElementos
+        - totalPaginas
+      properties:
+        contenido:
+          type: array
+          items:
+            $ref: '#/components/schemas/Usuario'
+        pagina:
+          type: integer
+          example: 1
+        tamano:
+          type: integer
+          example: 20
+        totalElementos:
+          type: integer
+          format: int64
+          example: 1
+        totalPaginas:
+          type: integer
+          example: 1
+    PaginaPropuestas:
+      type: object
+      required:
+        - contenido
+        - pagina
+        - tamano
+        - totalElementos
+        - totalPaginas
+      properties:
+        contenido:
+          type: array
+          items:
+            $ref: '#/components/schemas/PropuestaResumen'
+        pagina:
+          type: integer
+          example: 1
+        tamano:
+          type: integer
+          example: 20
+        totalElementos:
+          type: integer
+          format: int64
+          example: 1
+        totalPaginas:
+          type: integer
+          example: 1
+    PaginaTemas:
+      type: object
+      required:
+        - contenido
+        - pagina
+        - tamano
+        - totalElementos
+        - totalPaginas
+      properties:
+        contenido:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tema'
+        pagina:
+          type: integer
+          example: 1
+        tamano:
+          type: integer
+          example: 20
+        totalElementos:
+          type: integer
+          format: int64
+          example: 1
+        totalPaginas:
+          type: integer
+          example: 1
+    PaginaDocumentos:
+      type: object
+      required:
+        - contenido
+        - pagina
+        - tamano
+        - totalElementos
+        - totalPaginas
+      properties:
+        contenido:
+          type: array
+          items:
+            $ref: '#/components/schemas/Documento'
+        pagina:
+          type: integer
+          example: 1
+        tamano:
+          type: integer
+          example: 20
+        totalElementos:
+          type: integer
+          format: int64
+          example: 1
+        totalPaginas:
+          type: integer
+          example: 1
+    PaginaTutorias:
+      type: object
+      required:
+        - contenido
+        - pagina
+        - tamano
+        - totalElementos
+        - totalPaginas
+      properties:
+        contenido:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tutoria'
+        pagina:
+          type: integer
+          example: 1
+        tamano:
+          type: integer
+          example: 20
+        totalElementos:
+          type: integer
+          format: int64
+          example: 1
+        totalPaginas:
+          type: integer
+          example: 1
+    PaginaNotificaciones:
+      type: object
+      required:
+        - contenido
+        - pagina
+        - tamano
+        - totalElementos
+        - totalPaginas
+      properties:
+        contenido:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notificacion'
+        pagina:
+          type: integer
+          example: 1
+        tamano:
+          type: integer
+          example: 20
+        totalElementos:
+          type: integer
+          format: int64
+          example: 1
+        totalPaginas:
+          type: integer
+          example: 1
+  responses:
+    DatosInvalidos:
+      description: Faltan datos o tienen un formato incorrecto
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: about:blank
+            title: Bad Request
+            status: 400
+            detail: La petición tiene datos incompletos o con formato incorrecto
+            instance: /api/v1/propuestas
+            codigo: DATOS_INVALIDOS
+            fecha: '2026-12-04T10:15:00-05:00'
+            errores:
+              - campo: titulo
+                mensaje: debe tener entre 10 y 250 caracteres
+    NoAutenticado:
+      description: Falta el JWT, está vencido o su firma no es válida. Lo responde el gateway antes de llegar al servicio
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: about:blank
+            title: Unauthorized
+            status: 401
+            detail: Falta el token de acceso, está vencido o su firma no es válida
+            instance: /api/v1/propuestas/1
+            codigo: NO_AUTENTICADO
+            fecha: '2026-12-04T10:15:00-05:00'
+            errores: []
+    SinPermiso:
+      description: El JWT es válido, pero el rol o el usuario no puede hacer esta operación (RNF-08)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: about:blank
+            title: Forbidden
+            status: 403
+            detail: Su rol no permite realizar esta operación
+            instance: /api/v1/propuestas/3/decision
+            codigo: SIN_PERMISO
+            fecha: '2026-12-04T10:15:00-05:00'
+            errores: []
+    DemasiadasSolicitudes:
+      description: Se superó el límite de solicitudes del gateway. La respuesta no tiene cuerpo; las cabeceras dicen el cupo
+      headers:
+        X-RateLimit-Remaining:
+          schema:
+            type: integer
+            example: 0
+        X-RateLimit-Replenish-Rate:
+          schema:
+            type: integer
+            example: 20
+        X-RateLimit-Burst-Capacity:
+          schema:
+            type: integer
+            example: 40
+    ServicioNoDisponible:
+      description: El servicio está caído, no respondió en el tiempo límite o su cortocircuito está abierto
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: about:blank
+            title: Service Unavailable
+            status: 503
+            detail: El servicio de propuestas no está disponible en este momento. Intente de nuevo en unos minutos
+            instance: /api/v1/propuestas/1
+            codigo: SERVICIO_NO_DISPONIBLE
+            fecha: '2026-12-04T10:15:00-05:00'
+            errores: []
