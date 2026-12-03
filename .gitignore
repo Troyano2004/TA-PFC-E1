@@ -9,3 +9,6 @@
 *.synctex.gz
 *.fls
 *.fdb_latexmk
+
+# Secretos locales (ADR-005): nunca al repositorio
+.env
