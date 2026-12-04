@@ -1,0 +1,2323 @@
+{
+  "info": {
+    "_postman_id": "c5196d7c-dc43-5f85-b2fc-fd8287094db1",
+    "name": "GA-TL-04 ms-propuestas (SIC-UTEQ)",
+    "description": "Colección del contrato docs/ga-tl-04/api/openapi.yaml. Cada solicitud trae guardados los ejemplos de respuesta del contrato. Use el entorno \"GA-TL-04 local\" y ponga un JWT en la variable token.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Propuestas",
+      "item": [
+        {
+          "name": "1. Listar propuestas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/propuestas?pagina=0&tamano=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "propuestas"
+              ],
+              "query": [
+                {
+                  "key": "pagina",
+                  "value": "0"
+                },
+                {
+                  "key": "tamano",
+                  "value": "2"
+                }
+              ]
+            },
+            "description": "Listar propuestas con filtros y paginación\n\nRoles: `COORDINADOR` ve todas y puede filtrar por estudiante; `DOCENTE` ve las que tutoriza;\n`ESTUDIANTE` solo ve las suyas (el servicio aplica el filtro con el `sub` del JWT y no acepta\n`idEstudiante`). La comisión usa este listado para ver los temas y propuestas pendientes (HU-02, HU-12).\nLos nombres del estudiante y del tutor se piden a ms-usuarios (interacción I09).\n"
+          },
+          "response": [
+            {
+              "name": "200 Página de propuestas",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas?pagina=0&tamano=2",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "0"
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "2"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"elementos\": [\n    {\n      \"id\": 1,\n      \"titulo\": \"Aplicación móvil para el seguimiento de prácticas preprofesionales\",\n      \"descripcion\": \"App para que el estudiante registre sus horas y actividades de prácticas y el tutor académico las valide.\",\n      \"estado\": \"ENVIADA\",\n      \"estudiante\": {\n        \"id\": 1,\n        \"nombres\": \"Andrea Paola Cedeño Mora\",\n        \"correo\": \"acedeno@uteq.example\",\n        \"rol\": \"ESTUDIANTE\"\n      },\n      \"tutor\": {\n        \"id\": 10,\n        \"nombres\": \"Carlos Alberto Ruiz León\",\n        \"correo\": \"cruiz@uteq.example\",\n        \"rol\": \"DOCENTE\"\n      },\n      \"fechaRegistro\": \"2026-11-02T09:15:00-05:00\",\n      \"fechaEnvio\": \"2026-11-10\",\n      \"archivo\": {\n        \"id\": 1,\n        \"nombre\": \"propuesta-cedeno-mora.pdf\",\n        \"tamanoBytes\": 1843200,\n        \"subidoEn\": \"2026-11-10T16:42:10-05:00\"\n      }\n    },\n    {\n      \"id\": 2,\n      \"titulo\": \"Sistema de alerta temprana de deserción estudiantil con aprendizaje automático\",\n      \"descripcion\": \"Modelo que estima el riesgo de deserción con datos académicos y avisa a la coordinación.\",\n      \"estado\": \"APROBADA\",\n      \"estudiante\": {\n        \"id\": 2,\n        \"nombres\": \"Luis Fernando Vera Alava\",\n        \"correo\": \"lvera@uteq.example\",\n        \"rol\": \"ESTUDIANTE\"\n      },\n      \"tutor\": {\n        \"id\": 11,\n        \"nombres\": \"Patricia Elena Mora Bravo\",\n        \"correo\": \"pmora@uteq.example\",\n        \"rol\": \"DOCENTE\"\n      },\n      \"fechaRegistro\": \"2026-10-20T11:03:00-05:00\",\n      \"fechaEnvio\": \"2026-10-28\",\n      \"archivo\": {\n        \"id\": 2,\n        \"nombre\": \"propuesta-vera-alava.pdf\",\n        \"tamanoBytes\": 2516582,\n        \"subidoEn\": \"2026-10-28T08:30:55-05:00\"\n      }\n    }\n  ],\n  \"paginacion\": {\n    \"pagina\": 0,\n    \"tamano\": 2,\n    \"totalElementos\": 3,\n    \"totalPaginas\": 2\n  }\n}"
+            },
+            {
+              "name": "400 Un parámetro de paginación o de filtro no es válido",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas?pagina=0&tamano=2",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "0"
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "2"
+                    }
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/datos-invalidos\",\n  \"title\": \"Datos inválidos\",\n  \"status\": 400,\n  \"detail\": \"El parámetro tamano debe estar entre 1 y 50.\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"errores\": [\n    {\n      \"campo\": \"tamano\",\n      \"mensaje\": \"debe estar entre 1 y 50\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "401 Falta el JWT, está alterado o venció",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas?pagina=0&tamano=2",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "0"
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "2"
+                    }
+                  ]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/no-autenticado\",\n  \"title\": \"No autenticado\",\n  \"status\": 401,\n  \"detail\": \"Falta el token de acceso o ya no es válido.\",\n  \"instance\": \"/api/v1/propuestas\"\n}"
+            },
+            {
+              "name": "403 Un estudiante intentó filtrar por otro estudiante",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas?pagina=0&tamano=2",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "0"
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "2"
+                    }
+                  ]
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/sin-permiso\",\n  \"title\": \"Sin permiso\",\n  \"status\": 403,\n  \"detail\": \"Un estudiante solo puede listar sus propias propuestas.\",\n  \"instance\": \"/api/v1/propuestas\"\n}"
+            },
+            {
+              "name": "404 No existe el estudiante usado como filtro (ms-usuarios respondió 404)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas?pagina=0&tamano=2",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "0"
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "2"
+                    }
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/usuario-no-encontrado\",\n  \"title\": \"Usuario no encontrado\",\n  \"status\": 404,\n  \"detail\": \"No existe el estudiante 99.\",\n  \"instance\": \"/api/v1/propuestas\"\n}"
+            },
+            {
+              "name": "500 Error no previsto en el servicio",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas?pagina=0&tamano=2",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "0"
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "2"
+                    }
+                  ]
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/error-interno\",\n  \"title\": \"Error interno\",\n  \"status\": 500,\n  \"detail\": \"Ocurrió un error inesperado. Intente de nuevo más tarde.\",\n  \"instance\": \"/api/v1/propuestas\"\n}"
+            },
+            {
+              "name": "503 ms-usuarios no respondió dentro del tiempo límite (2000 ms) y no hay copia en caché (RNF-05)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas?pagina=0&tamano=2",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "0"
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "2"
+                    }
+                  ]
+                }
+              },
+              "status": "Service Unavailable",
+              "code": 503,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/servicio-no-disponible\",\n  \"title\": \"Servicio no disponible\",\n  \"status\": 503,\n  \"detail\": \"ms-usuarios no está disponible.\",\n  \"instance\": \"/api/v1/propuestas/1\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "2. Registrar tema",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "description": "UUID que genera el cliente para que un reintento no cree dos propuestas."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/propuestas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "propuestas"
+              ]
+            },
+            "description": "Registrar el tema de una propuesta (HU-12, RF-11)\n\nRol: `ESTUDIANTE`. El estudiante sale del `sub` del JWT, no del cuerpo. La propuesta nace en\n`TEMA_EN_REVISION` y la comisión la ve en su listado. El tutor elegido debe existir en ms-usuarios\ncon rol `DOCENTE`. Solo se aceptan temas dentro de las fechas del cronograma académico (RB-03).\n\nSi se repite la petición con la misma `Idempotency-Key` (por ejemplo, porque la red se cortó\nantes de recibir la respuesta), no se crea otra propuesta: se devuelve la existente con `200`.\n",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Plataforma web para la reserva de laboratorios de la facultad\",\n  \"descripcion\": \"Reserva en línea de los laboratorios de la FCCDD con aprobación del responsable de cada laboratorio.\",\n  \"idTutor\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Tema registrado; la propuesta queda en `TEMA_EN_REVISION`",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}",
+                    "description": "UUID que genera el cliente para que un reintento no cree dos propuestas."
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Plataforma web para la reserva de laboratorios de la facultad\",\n  \"descripcion\": \"Reserva en línea de los laboratorios de la FCCDD con aprobación del responsable de cada laboratorio.\",\n  \"idTutor\": 10\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Location",
+                  "value": "/api/v1/propuestas/3"
+                }
+              ],
+              "body": "{\n  \"id\": 3,\n  \"titulo\": \"Plataforma web para la reserva de laboratorios de la facultad\",\n  \"descripcion\": \"Reserva en línea de los laboratorios de la FCCDD con aprobación del responsable de cada laboratorio.\",\n  \"estado\": \"TEMA_EN_REVISION\",\n  \"estudiante\": {\n    \"id\": 3,\n    \"nombres\": \"María José Torres Quinto\",\n    \"correo\": \"mtorres@uteq.example\",\n    \"rol\": \"ESTUDIANTE\"\n  },\n  \"tutor\": {\n    \"id\": 10,\n    \"nombres\": \"Carlos Alberto Ruiz León\",\n    \"correo\": \"cruiz@uteq.example\",\n    \"rol\": \"DOCENTE\"\n  },\n  \"fechaRegistro\": \"2026-11-18T10:24:00-05:00\",\n  \"fechaEnvio\": null,\n  \"archivo\": null\n}"
+            },
+            {
+              "name": "200 Petición repetida con la misma `Idempotency-Key`; se devuelve la propuesta que ya existía",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}",
+                    "description": "UUID que genera el cliente para que un reintento no cree dos propuestas."
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Plataforma web para la reserva de laboratorios de la facultad\",\n  \"descripcion\": \"Reserva en línea de los laboratorios de la FCCDD con aprobación del responsable de cada laboratorio.\",\n  \"idTutor\": 10\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"id\": 3,\n  \"titulo\": \"Plataforma web para la reserva de laboratorios de la facultad\",\n  \"descripcion\": \"Reserva en línea de los laboratorios de la FCCDD con aprobación del responsable de cada laboratorio.\",\n  \"estado\": \"TEMA_EN_REVISION\",\n  \"estudiante\": {\n    \"id\": 3,\n    \"nombres\": \"María José Torres Quinto\",\n    \"correo\": \"mtorres@uteq.example\",\n    \"rol\": \"ESTUDIANTE\"\n  },\n  \"tutor\": {\n    \"id\": 10,\n    \"nombres\": \"Carlos Alberto Ruiz León\",\n    \"correo\": \"cruiz@uteq.example\",\n    \"rol\": \"DOCENTE\"\n  },\n  \"fechaRegistro\": \"2026-11-18T10:24:00-05:00\",\n  \"fechaEnvio\": null,\n  \"archivo\": null\n}"
+            },
+            {
+              "name": "400 El cuerpo no cumple el esquema `TemaNuevo`",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}",
+                    "description": "UUID que genera el cliente para que un reintento no cree dos propuestas."
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Plataforma web para la reserva de laboratorios de la facultad\",\n  \"descripcion\": \"Reserva en línea de los laboratorios de la FCCDD con aprobación del responsable de cada laboratorio.\",\n  \"idTutor\": 10\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/datos-invalidos\",\n  \"title\": \"Datos inválidos\",\n  \"status\": 400,\n  \"detail\": \"La solicitud tiene 2 campos con errores.\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"errores\": [\n    {\n      \"campo\": \"titulo\",\n      \"mensaje\": \"debe tener entre 10 y 250 caracteres\"\n    },\n    {\n      \"campo\": \"idTutor\",\n      \"mensaje\": \"es obligatorio\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "401 Falta el JWT, está alterado o venció",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}",
+                    "description": "UUID que genera el cliente para que un reintento no cree dos propuestas."
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Plataforma web para la reserva de laboratorios de la facultad\",\n  \"descripcion\": \"Reserva en línea de los laboratorios de la FCCDD con aprobación del responsable de cada laboratorio.\",\n  \"idTutor\": 10\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/no-autenticado\",\n  \"title\": \"No autenticado\",\n  \"status\": 401,\n  \"detail\": \"Falta el token de acceso o ya no es válido.\",\n  \"instance\": \"/api/v1/propuestas\"\n}"
+            },
+            {
+              "name": "403 El usuario no tiene el rol `ESTUDIANTE`",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}",
+                    "description": "UUID que genera el cliente para que un reintento no cree dos propuestas."
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Plataforma web para la reserva de laboratorios de la facultad\",\n  \"descripcion\": \"Reserva en línea de los laboratorios de la FCCDD con aprobación del responsable de cada laboratorio.\",\n  \"idTutor\": 10\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/sin-permiso\",\n  \"title\": \"Sin permiso\",\n  \"status\": 403,\n  \"detail\": \"Solo un estudiante puede registrar un tema.\",\n  \"instance\": \"/api/v1/propuestas\"\n}"
+            },
+            {
+              "name": "404 El tutor indicado no existe en ms-usuarios",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}",
+                    "description": "UUID que genera el cliente para que un reintento no cree dos propuestas."
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Plataforma web para la reserva de laboratorios de la facultad\",\n  \"descripcion\": \"Reserva en línea de los laboratorios de la FCCDD con aprobación del responsable de cada laboratorio.\",\n  \"idTutor\": 10\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/usuario-no-encontrado\",\n  \"title\": \"Usuario no encontrado\",\n  \"status\": 404,\n  \"detail\": \"No existe el tutor 15.\",\n  \"instance\": \"/api/v1/propuestas\"\n}"
+            },
+            {
+              "name": "422 El pedido está bien formado pero rompe una regla del proceso (fuera del cronograma o tutor que no es docente)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}",
+                    "description": "UUID que genera el cliente para que un reintento no cree dos propuestas."
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Plataforma web para la reserva de laboratorios de la facultad\",\n  \"descripcion\": \"Reserva en línea de los laboratorios de la FCCDD con aprobación del responsable de cada laboratorio.\",\n  \"idTutor\": 10\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unprocessable Content",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/fuera-de-cronograma\",\n  \"title\": \"Fuera del cronograma\",\n  \"status\": 422,\n  \"detail\": \"El registro de temas del periodo 2026-2027 está cerrado según el cronograma académico.\",\n  \"instance\": \"/api/v1/propuestas\"\n}"
+            },
+            {
+              "name": "500 Error no previsto en el servicio",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}",
+                    "description": "UUID que genera el cliente para que un reintento no cree dos propuestas."
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Plataforma web para la reserva de laboratorios de la facultad\",\n  \"descripcion\": \"Reserva en línea de los laboratorios de la FCCDD con aprobación del responsable de cada laboratorio.\",\n  \"idTutor\": 10\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/error-interno\",\n  \"title\": \"Error interno\",\n  \"status\": 500,\n  \"detail\": \"Ocurrió un error inesperado. Intente de nuevo más tarde.\",\n  \"instance\": \"/api/v1/propuestas\"\n}"
+            },
+            {
+              "name": "503 ms-usuarios no respondió dentro del tiempo límite (2000 ms) y no hay copia en caché (RNF-05)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}",
+                    "description": "UUID que genera el cliente para que un reintento no cree dos propuestas."
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Plataforma web para la reserva de laboratorios de la facultad\",\n  \"descripcion\": \"Reserva en línea de los laboratorios de la FCCDD con aprobación del responsable de cada laboratorio.\",\n  \"idTutor\": 10\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Service Unavailable",
+              "code": 503,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/servicio-no-disponible\",\n  \"title\": \"Servicio no disponible\",\n  \"status\": 503,\n  \"detail\": \"ms-usuarios no está disponible.\",\n  \"instance\": \"/api/v1/propuestas/1\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "3. Consultar propuesta por id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/propuestas/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "propuestas",
+                "1"
+              ]
+            },
+            "description": "Consultar una propuesta por su id\n\nRoles: el estudiante dueño, su tutor o un `COORDINADOR`. Devuelve la propuesta con los datos del\nestudiante y del tutor que ms-propuestas pide a ms-usuarios, como en el esqueleto de E1.\nSi ms-usuarios no responde en 2000 ms, responde `503` (RNF-05).\n"
+          },
+          "response": [
+            {
+              "name": "200 La propuesta",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "1"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"id\": 1,\n  \"titulo\": \"Aplicación móvil para el seguimiento de prácticas preprofesionales\",\n  \"descripcion\": \"App para que el estudiante registre sus horas y actividades de prácticas y el tutor académico las valide.\",\n  \"estado\": \"ENVIADA\",\n  \"estudiante\": {\n    \"id\": 1,\n    \"nombres\": \"Andrea Paola Cedeño Mora\",\n    \"correo\": \"acedeno@uteq.example\",\n    \"rol\": \"ESTUDIANTE\"\n  },\n  \"tutor\": {\n    \"id\": 10,\n    \"nombres\": \"Carlos Alberto Ruiz León\",\n    \"correo\": \"cruiz@uteq.example\",\n    \"rol\": \"DOCENTE\"\n  },\n  \"fechaRegistro\": \"2026-11-02T09:15:00-05:00\",\n  \"fechaEnvio\": \"2026-11-10\",\n  \"archivo\": {\n    \"id\": 1,\n    \"nombre\": \"propuesta-cedeno-mora.pdf\",\n    \"tamanoBytes\": 1843200,\n    \"subidoEn\": \"2026-11-10T16:42:10-05:00\"\n  }\n}"
+            },
+            {
+              "name": "400 El id de la ruta no es un número entero positivo",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "1"
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/datos-invalidos\",\n  \"title\": \"Datos inválidos\",\n  \"status\": 400,\n  \"detail\": \"El id de la propuesta debe ser un número entero positivo.\",\n  \"instance\": \"/api/v1/propuestas/abc\",\n  \"errores\": [\n    {\n      \"campo\": \"idPropuesta\",\n      \"mensaje\": \"debe ser un número entero positivo\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "401 Falta el JWT, está alterado o venció",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "1"
+                  ]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/no-autenticado\",\n  \"title\": \"No autenticado\",\n  \"status\": 401,\n  \"detail\": \"Falta el token de acceso o ya no es válido.\",\n  \"instance\": \"/api/v1/propuestas\"\n}"
+            },
+            {
+              "name": "403 El usuario no es el dueño, ni el tutor, ni coordinador",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "1"
+                  ]
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/sin-permiso\",\n  \"title\": \"Sin permiso\",\n  \"status\": 403,\n  \"detail\": \"No puede ver la propuesta 1.\",\n  \"instance\": \"/api/v1/propuestas/1\"\n}"
+            },
+            {
+              "name": "404 No existe una propuesta con ese id",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "1"
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/propuesta-no-encontrada\",\n  \"title\": \"Propuesta no encontrada\",\n  \"status\": 404,\n  \"detail\": \"No existe la propuesta 999.\",\n  \"instance\": \"/api/v1/propuestas/999\"\n}"
+            },
+            {
+              "name": "500 Error no previsto en el servicio",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "1"
+                  ]
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/error-interno\",\n  \"title\": \"Error interno\",\n  \"status\": 500,\n  \"detail\": \"Ocurrió un error inesperado. Intente de nuevo más tarde.\",\n  \"instance\": \"/api/v1/propuestas\"\n}"
+            },
+            {
+              "name": "503 ms-usuarios no respondió dentro del tiempo límite (2000 ms) y no hay copia en caché (RNF-05)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "1"
+                  ]
+                }
+              },
+              "status": "Service Unavailable",
+              "code": 503,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/servicio-no-disponible\",\n  \"title\": \"Servicio no disponible\",\n  \"status\": 503,\n  \"detail\": \"ms-usuarios no está disponible.\",\n  \"instance\": \"/api/v1/propuestas/1\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "4. Corregir tema",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/propuestas/3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "propuestas",
+                "3"
+              ]
+            },
+            "description": "Corregir el tema de una propuesta\n\nRol: el `ESTUDIANTE` dueño. Cambia título, descripción o tutor mientras la propuesta está en\n`TEMA_EN_REVISION` o `TEMA_RECHAZADO`. Si estaba rechazada, vuelve a `TEMA_EN_REVISION` para que la\ncomisión la revise otra vez con las observaciones atendidas. Se envían solo los campos que cambian.\n",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Plataforma web para la reserva y el control de uso de los laboratorios de la FCCDD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 Tema corregido",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/3",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "3"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Plataforma web para la reserva y el control de uso de los laboratorios de la FCCDD\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"id\": 3,\n  \"titulo\": \"Plataforma web para la reserva y el control de uso de los laboratorios de la FCCDD\",\n  \"descripcion\": \"Reserva en línea de los laboratorios de la FCCDD con aprobación del responsable de cada laboratorio.\",\n  \"estado\": \"TEMA_EN_REVISION\",\n  \"estudiante\": {\n    \"id\": 3,\n    \"nombres\": \"María José Torres Quinto\",\n    \"correo\": \"mtorres@uteq.example\",\n    \"rol\": \"ESTUDIANTE\"\n  },\n  \"tutor\": {\n    \"id\": 10,\n    \"nombres\": \"Carlos Alberto Ruiz León\",\n    \"correo\": \"cruiz@uteq.example\",\n    \"rol\": \"DOCENTE\"\n  },\n  \"fechaRegistro\": \"2026-11-18T10:24:00-05:00\",\n  \"fechaEnvio\": null,\n  \"archivo\": null\n}"
+            },
+            {
+              "name": "400 El cuerpo está vacío o un campo no es válido",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/3",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "3"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Plataforma web para la reserva y el control de uso de los laboratorios de la FCCDD\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/datos-invalidos\",\n  \"title\": \"Datos inválidos\",\n  \"status\": 400,\n  \"detail\": \"Envíe al menos uno de los campos titulo, descripcion o idTutor.\",\n  \"instance\": \"/api/v1/propuestas/3\"\n}"
+            },
+            {
+              "name": "401 Falta el JWT, está alterado o venció",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/3",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "3"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Plataforma web para la reserva y el control de uso de los laboratorios de la FCCDD\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/no-autenticado\",\n  \"title\": \"No autenticado\",\n  \"status\": 401,\n  \"detail\": \"Falta el token de acceso o ya no es válido.\",\n  \"instance\": \"/api/v1/propuestas\"\n}"
+            },
+            {
+              "name": "403 El usuario no es el estudiante dueño de la propuesta",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/3",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "3"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Plataforma web para la reserva y el control de uso de los laboratorios de la FCCDD\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/sin-permiso\",\n  \"title\": \"Sin permiso\",\n  \"status\": 403,\n  \"detail\": \"Solo el estudiante dueño puede corregir el tema de la propuesta 3.\",\n  \"instance\": \"/api/v1/propuestas/3\"\n}"
+            },
+            {
+              "name": "404 No existe una propuesta con ese id",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/3",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "3"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Plataforma web para la reserva y el control de uso de los laboratorios de la FCCDD\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/propuesta-no-encontrada\",\n  \"title\": \"Propuesta no encontrada\",\n  \"status\": 404,\n  \"detail\": \"No existe la propuesta 999.\",\n  \"instance\": \"/api/v1/propuestas/999\"\n}"
+            },
+            {
+              "name": "409 El estado de la propuesta ya no permite corregir el tema",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/3",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "3"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Plataforma web para la reserva y el control de uso de los laboratorios de la FCCDD\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/estado-no-permitido\",\n  \"title\": \"Estado no permitido\",\n  \"status\": 409,\n  \"detail\": \"El tema de la propuesta 2 ya no se puede corregir porque está en estado APROBADA.\",\n  \"instance\": \"/api/v1/propuestas/2\"\n}"
+            },
+            {
+              "name": "500 Error no previsto en el servicio",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/3",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "3"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Plataforma web para la reserva y el control de uso de los laboratorios de la FCCDD\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/error-interno\",\n  \"title\": \"Error interno\",\n  \"status\": 500,\n  \"detail\": \"Ocurrió un error inesperado. Intente de nuevo más tarde.\",\n  \"instance\": \"/api/v1/propuestas\"\n}"
+            },
+            {
+              "name": "503 ms-usuarios no respondió dentro del tiempo límite (2000 ms) y no hay copia en caché (RNF-05)",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/3",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "3"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Plataforma web para la reserva y el control de uso de los laboratorios de la FCCDD\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Service Unavailable",
+              "code": 503,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/servicio-no-disponible\",\n  \"title\": \"Servicio no disponible\",\n  \"status\": 503,\n  \"detail\": \"ms-usuarios no está disponible.\",\n  \"instance\": \"/api/v1/propuestas/1\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Archivos",
+      "item": [
+        {
+          "name": "5. Subir PDF de la propuesta",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/propuestas/3/archivos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "propuestas",
+                "3",
+                "archivos"
+              ]
+            },
+            "description": "Subir el PDF de la propuesta de anteproyecto (HU-01, RF-01)\n\nRol: el `ESTUDIANTE` dueño. Solo se acepta si el tema está en `TEMA_APROBADO` (HU-12). El archivo\ndebe ser PDF de hasta 10 MB (10 485 760 bytes, HU-01). Al guardarlo, la propuesta pasa a `ENVIADA`,\n`fechaEnvio` toma la fecha del servidor y la comisión la ve en su listado.\n",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": [],
+                  "contentType": "application/pdf",
+                  "description": "Elija un PDF de hasta 10 MB"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "201 PDF guardado; la propuesta queda en `ENVIADA`",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/3/archivos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "3",
+                    "archivos"
+                  ]
+                },
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "archivo",
+                      "type": "file",
+                      "src": [],
+                      "contentType": "application/pdf",
+                      "description": "Elija un PDF de hasta 10 MB"
+                    }
+                  ]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Location",
+                  "value": "/api/v1/propuestas/3"
+                }
+              ],
+              "body": "{\n  \"id\": 3,\n  \"nombre\": \"propuesta-torres-quinto.pdf\",\n  \"tamanoBytes\": 2097152,\n  \"subidoEn\": \"2026-11-26T15:08:31-05:00\"\n}"
+            },
+            {
+              "name": "400 Falta el campo `archivo` en el formulario",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/3/archivos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "3",
+                    "archivos"
+                  ]
+                },
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "archivo",
+                      "type": "file",
+                      "src": [],
+                      "contentType": "application/pdf",
+                      "description": "Elija un PDF de hasta 10 MB"
+                    }
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/datos-invalidos\",\n  \"title\": \"Datos inválidos\",\n  \"status\": 400,\n  \"detail\": \"Falta el archivo PDF de la propuesta.\",\n  \"instance\": \"/api/v1/propuestas/3/archivos\",\n  \"errores\": [\n    {\n      \"campo\": \"archivo\",\n      \"mensaje\": \"es obligatorio\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "401 Falta el JWT, está alterado o venció",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/3/archivos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "3",
+                    "archivos"
+                  ]
+                },
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "archivo",
+                      "type": "file",
+                      "src": [],
+                      "contentType": "application/pdf",
+                      "description": "Elija un PDF de hasta 10 MB"
+                    }
+                  ]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/no-autenticado\",\n  \"title\": \"No autenticado\",\n  \"status\": 401,\n  \"detail\": \"Falta el token de acceso o ya no es válido.\",\n  \"instance\": \"/api/v1/propuestas\"\n}"
+            },
+            {
+              "name": "403 El usuario no es el estudiante dueño de la propuesta",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/3/archivos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "3",
+                    "archivos"
+                  ]
+                },
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "archivo",
+                      "type": "file",
+                      "src": [],
+                      "contentType": "application/pdf",
+                      "description": "Elija un PDF de hasta 10 MB"
+                    }
+                  ]
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/sin-permiso\",\n  \"title\": \"Sin permiso\",\n  \"status\": 403,\n  \"detail\": \"Solo el estudiante dueño puede subir el PDF de la propuesta 3.\",\n  \"instance\": \"/api/v1/propuestas/3/archivos\"\n}"
+            },
+            {
+              "name": "404 No existe una propuesta con ese id",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/3/archivos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "3",
+                    "archivos"
+                  ]
+                },
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "archivo",
+                      "type": "file",
+                      "src": [],
+                      "contentType": "application/pdf",
+                      "description": "Elija un PDF de hasta 10 MB"
+                    }
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/propuesta-no-encontrada\",\n  \"title\": \"Propuesta no encontrada\",\n  \"status\": 404,\n  \"detail\": \"No existe la propuesta 999.\",\n  \"instance\": \"/api/v1/propuestas/999\"\n}"
+            },
+            {
+              "name": "409 El tema todavía no está aprobado, o la propuesta ya fue enviada",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/3/archivos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "3",
+                    "archivos"
+                  ]
+                },
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "archivo",
+                      "type": "file",
+                      "src": [],
+                      "contentType": "application/pdf",
+                      "description": "Elija un PDF de hasta 10 MB"
+                    }
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/estado-no-permitido\",\n  \"title\": \"Estado no permitido\",\n  \"status\": 409,\n  \"detail\": \"No se puede subir la propuesta 3 porque su tema está en estado TEMA_EN_REVISION.\",\n  \"instance\": \"/api/v1/propuestas/3/archivos\"\n}"
+            },
+            {
+              "name": "413 El archivo pasa de 10 MB",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/3/archivos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "3",
+                    "archivos"
+                  ]
+                },
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "archivo",
+                      "type": "file",
+                      "src": [],
+                      "contentType": "application/pdf",
+                      "description": "Elija un PDF de hasta 10 MB"
+                    }
+                  ]
+                }
+              },
+              "status": "Content Too Large",
+              "code": 413,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/archivo-muy-grande\",\n  \"title\": \"Archivo muy grande\",\n  \"status\": 413,\n  \"detail\": \"El archivo pesa 12,4 MB y el máximo es 10 MB.\",\n  \"instance\": \"/api/v1/propuestas/3/archivos\"\n}"
+            },
+            {
+              "name": "415 El archivo no es PDF",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/3/archivos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "3",
+                    "archivos"
+                  ]
+                },
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "archivo",
+                      "type": "file",
+                      "src": [],
+                      "contentType": "application/pdf",
+                      "description": "Elija un PDF de hasta 10 MB"
+                    }
+                  ]
+                }
+              },
+              "status": "Unsupported Media Type",
+              "code": 415,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/formato-no-permitido\",\n  \"title\": \"Formato no permitido\",\n  \"status\": 415,\n  \"detail\": \"Solo se aceptan archivos PDF; se recibió application/vnd.openxmlformats-officedocument.wordprocessingml.document.\",\n  \"instance\": \"/api/v1/propuestas/3/archivos\"\n}"
+            },
+            {
+              "name": "500 Error no previsto en el servicio",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/3/archivos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "3",
+                    "archivos"
+                  ]
+                },
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "archivo",
+                      "type": "file",
+                      "src": [],
+                      "contentType": "application/pdf",
+                      "description": "Elija un PDF de hasta 10 MB"
+                    }
+                  ]
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/error-interno\",\n  \"title\": \"Error interno\",\n  \"status\": 500,\n  \"detail\": \"Ocurrió un error inesperado. Intente de nuevo más tarde.\",\n  \"instance\": \"/api/v1/propuestas\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Decisiones",
+      "item": [
+        {
+          "name": "6. Historial de decisiones",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/propuestas/3/decisiones?pagina=0&tamano=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "propuestas",
+                "3",
+                "decisiones"
+              ],
+              "query": [
+                {
+                  "key": "pagina",
+                  "value": "0"
+                },
+                {
+                  "key": "tamano",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Historial de decisiones de una propuesta\n\nRoles: el estudiante dueño, su tutor o un `COORDINADOR`. Muestra quién decidió, cuándo y con qué\nobservaciones, de la más reciente a la más antigua (trazabilidad que pide HU-02).\n"
+          },
+          "response": [
+            {
+              "name": "200 Página de decisiones",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/3/decisiones?pagina=0&tamano=10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "3",
+                    "decisiones"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "0"
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "10"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"elementos\": [\n    {\n      \"id\": 7,\n      \"etapa\": \"TEMA\",\n      \"resultado\": \"APROBADA\",\n      \"observaciones\": \"Tema pertinente para la carrera. Delimitar el alcance a los laboratorios de la FCCDD.\",\n      \"estadoResultante\": \"TEMA_APROBADO\",\n      \"registradaPor\": {\n        \"id\": 20,\n        \"nombres\": \"Jorge Iván Peña Salazar\",\n        \"correo\": \"jpena@uteq.example\",\n        \"rol\": \"COORDINADOR\"\n      },\n      \"registradaEn\": \"2026-11-24T11:40:00-05:00\"\n    }\n  ],\n  \"paginacion\": {\n    \"pagina\": 0,\n    \"tamano\": 10,\n    \"totalElementos\": 1,\n    \"totalPaginas\": 1\n  }\n}"
+            },
+            {
+              "name": "400 El id de la ruta no es un número entero positivo",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/3/decisiones?pagina=0&tamano=10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "3",
+                    "decisiones"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "0"
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "10"
+                    }
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/datos-invalidos\",\n  \"title\": \"Datos inválidos\",\n  \"status\": 400,\n  \"detail\": \"El id de la propuesta debe ser un número entero positivo.\",\n  \"instance\": \"/api/v1/propuestas/abc\",\n  \"errores\": [\n    {\n      \"campo\": \"idPropuesta\",\n      \"mensaje\": \"debe ser un número entero positivo\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "401 Falta el JWT, está alterado o venció",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/3/decisiones?pagina=0&tamano=10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "3",
+                    "decisiones"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "0"
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "10"
+                    }
+                  ]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/no-autenticado\",\n  \"title\": \"No autenticado\",\n  \"status\": 401,\n  \"detail\": \"Falta el token de acceso o ya no es válido.\",\n  \"instance\": \"/api/v1/propuestas\"\n}"
+            },
+            {
+              "name": "403 El usuario no es el dueño, ni el tutor, ni coordinador",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/3/decisiones?pagina=0&tamano=10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "3",
+                    "decisiones"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "0"
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "10"
+                    }
+                  ]
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/sin-permiso\",\n  \"title\": \"Sin permiso\",\n  \"status\": 403,\n  \"detail\": \"No puede ver las decisiones de la propuesta 3.\",\n  \"instance\": \"/api/v1/propuestas/3/decisiones\"\n}"
+            },
+            {
+              "name": "404 No existe una propuesta con ese id",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/3/decisiones?pagina=0&tamano=10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "3",
+                    "decisiones"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "0"
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "10"
+                    }
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/propuesta-no-encontrada\",\n  \"title\": \"Propuesta no encontrada\",\n  \"status\": 404,\n  \"detail\": \"No existe la propuesta 999.\",\n  \"instance\": \"/api/v1/propuestas/999\"\n}"
+            },
+            {
+              "name": "500 Error no previsto en el servicio",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/3/decisiones?pagina=0&tamano=10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "3",
+                    "decisiones"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "0"
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "10"
+                    }
+                  ]
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/error-interno\",\n  \"title\": \"Error interno\",\n  \"status\": 500,\n  \"detail\": \"Ocurrió un error inesperado. Intente de nuevo más tarde.\",\n  \"instance\": \"/api/v1/propuestas\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "7. Registrar decisión de la comisión",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/propuestas/1/decisiones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "propuestas",
+                "1",
+                "decisiones"
+              ]
+            },
+            "description": "Registrar la decisión de la comisión (HU-12 y HU-02, RF-11 y RF-02)\n\nRol: `COORDINADOR` (coordinación y comisión de titulación). La etapa sale del estado actual: si la\npropuesta está en `TEMA_EN_REVISION` se decide el tema; si está en `ENVIADA`, la propuesta.\nLas observaciones son obligatorias al decidir una propuesta (RF-02) y al rechazar un tema (HU-12).\nEl servicio guarda quién decidió y cuándo, y publica el evento `propuesta.decidida` en RabbitMQ\n(interacción I13) para que ms-notificaciones avise al estudiante.\nEl cambio de estado es PC/EC: si no se confirma la escritura, se responde error y no se cambia nada.\n",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resultado\": \"APROBADA\",\n  \"observaciones\": \"Propuesta completa. Revisar la redacción del objetivo específico 2 antes del anteproyecto final.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Decisión registrada y estado de la propuesta actualizado",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/1/decisiones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "1",
+                    "decisiones"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"resultado\": \"APROBADA\",\n  \"observaciones\": \"Propuesta completa. Revisar la redacción del objetivo específico 2 antes del anteproyecto final.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Location",
+                  "value": "/api/v1/propuestas/1/decisiones"
+                }
+              ],
+              "body": "{\n  \"id\": 9,\n  \"etapa\": \"PROPUESTA\",\n  \"resultado\": \"APROBADA\",\n  \"observaciones\": \"Propuesta completa. Revisar la redacción del objetivo específico 2 antes del anteproyecto final.\",\n  \"estadoResultante\": \"APROBADA\",\n  \"registradaPor\": {\n    \"id\": 20,\n    \"nombres\": \"Jorge Iván Peña Salazar\",\n    \"correo\": \"jpena@uteq.example\",\n    \"rol\": \"COORDINADOR\"\n  },\n  \"registradaEn\": \"2026-12-01T10:05:12-05:00\"\n}"
+            },
+            {
+              "name": "400 Falta el resultado o faltan las observaciones obligatorias",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/1/decisiones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "1",
+                    "decisiones"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"resultado\": \"APROBADA\",\n  \"observaciones\": \"Propuesta completa. Revisar la redacción del objetivo específico 2 antes del anteproyecto final.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/datos-invalidos\",\n  \"title\": \"Datos inválidos\",\n  \"status\": 400,\n  \"detail\": \"Las observaciones son obligatorias para decidir una propuesta.\",\n  \"instance\": \"/api/v1/propuestas/1/decisiones\",\n  \"errores\": [\n    {\n      \"campo\": \"observaciones\",\n      \"mensaje\": \"es obligatorio\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "401 Falta el JWT, está alterado o venció",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/1/decisiones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "1",
+                    "decisiones"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"resultado\": \"APROBADA\",\n  \"observaciones\": \"Propuesta completa. Revisar la redacción del objetivo específico 2 antes del anteproyecto final.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/no-autenticado\",\n  \"title\": \"No autenticado\",\n  \"status\": 401,\n  \"detail\": \"Falta el token de acceso o ya no es válido.\",\n  \"instance\": \"/api/v1/propuestas\"\n}"
+            },
+            {
+              "name": "403 El usuario no tiene el rol `COORDINADOR`",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/1/decisiones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "1",
+                    "decisiones"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"resultado\": \"APROBADA\",\n  \"observaciones\": \"Propuesta completa. Revisar la redacción del objetivo específico 2 antes del anteproyecto final.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/sin-permiso\",\n  \"title\": \"Sin permiso\",\n  \"status\": 403,\n  \"detail\": \"Solo la coordinación puede registrar decisiones.\",\n  \"instance\": \"/api/v1/propuestas/1/decisiones\"\n}"
+            },
+            {
+              "name": "404 No existe una propuesta con ese id",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/1/decisiones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "1",
+                    "decisiones"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"resultado\": \"APROBADA\",\n  \"observaciones\": \"Propuesta completa. Revisar la redacción del objetivo específico 2 antes del anteproyecto final.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/propuesta-no-encontrada\",\n  \"title\": \"Propuesta no encontrada\",\n  \"status\": 404,\n  \"detail\": \"No existe la propuesta 999.\",\n  \"instance\": \"/api/v1/propuestas/999\"\n}"
+            },
+            {
+              "name": "409 La propuesta no está esperando una decisión",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/1/decisiones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "1",
+                    "decisiones"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"resultado\": \"APROBADA\",\n  \"observaciones\": \"Propuesta completa. Revisar la redacción del objetivo específico 2 antes del anteproyecto final.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/estado-no-permitido\",\n  \"title\": \"Estado no permitido\",\n  \"status\": 409,\n  \"detail\": \"La propuesta 2 está en estado APROBADA y no espera una decisión.\",\n  \"instance\": \"/api/v1/propuestas/2/decisiones\"\n}"
+            },
+            {
+              "name": "500 Error no previsto en el servicio",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/propuestas/1/decisiones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "propuestas",
+                    "1",
+                    "decisiones"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"resultado\": \"APROBADA\",\n  \"observaciones\": \"Propuesta completa. Revisar la redacción del objetivo específico 2 antes del anteproyecto final.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://uteq.example/sic/problemas/error-interno\",\n  \"title\": \"Error interno\",\n  \"status\": 500,\n  \"detail\": \"Ocurrió un error inesperado. Intente de nuevo más tarde.\",\n  \"instance\": \"/api/v1/propuestas\"\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

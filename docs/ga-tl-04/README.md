@@ -12,6 +12,9 @@ El enunciado pide `docs/api/` para el contrato y la colección, y `docs/` para e
 | Ruta | Contenido |
 |---|---|
 | `api/openapi.yaml` | Contrato OpenAPI 3.0.3 de ms-propuestas: 7 operaciones, JWT Bearer, errores RFC 9457 |
+| `api/GA-TL-04-ms-propuestas.postman_collection.json` | Colección de Postman (v2.1) con las 7 solicitudes y los 53 ejemplos de respuesta del contrato |
+| `api/GA-TL-04-local.postman_environment.json` | Entorno de Postman con `baseUrl` y `token` (vacío) |
+| `evidencias/validacion-swagger-editor.png` | Validación en Swagger Editor con la fecha y la hora del sistema |
 
 ## Endpoints
 
@@ -30,5 +33,6 @@ Todos bajo `/api/v1` y con `Authorization: Bearer <token>`.
 ## Cómo revisarlo
 
 - Swagger Editor: abrir <https://editor.swagger.io>, menú *File → Import file* y elegir `api/openapi.yaml`.
+- Postman: *Import* y elegir los dos JSON de `api/`. Seleccionar el entorno **GA-TL-04 local** y poner un JWT en `token`.
 
-La colección de Postman y la captura de la validación se suben el 4 de diciembre; el documento y el PDF del SGA, el 5.
+El documento y el PDF del SGA se suben el 5 de diciembre.
