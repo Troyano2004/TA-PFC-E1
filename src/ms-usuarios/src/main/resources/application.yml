@@ -1,0 +1,44 @@
+spring:
+  application:
+    name: ms-usuarios
+  datasource:
+    url: ${USUARIOS_DB_URL:jdbc:postgresql://localhost:5432/usuarios}
+    username: ${USUARIOS_DB_USUARIO:usuarios}
+    password: ${USUARIOS_DB_CONTRASENA:}
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+  flyway:
+    enabled: true
+
+server:
+  port: ${USUARIOS_PORT:8081}
+  servlet:
+    encoding:
+      charset: UTF-8
+      force-response: true
+
+sic:
+  jwt:
+    # PEM PKCS#8 de la clave privada RSA. Va en .env, nunca en el repositorio.
+    clave-privada: ${JWT_CLAVE_PRIVADA:}
+    minutos-acceso: ${JWT_MINUTOS_ACCESO:60}
+    horas-renovacion: ${JWT_HORAS_RENOVACION:8}
+    emisor: sic-uteq
+  demo:
+    contrasena: ${DEMO_CONTRASENA:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  pattern:
+    level: "%5p [%X{correlacion:-}]"
