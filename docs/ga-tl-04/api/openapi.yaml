@@ -1,0 +1,1124 @@
+openapi: 3.0.3
+info:
+  title: API de ms-propuestas (SIC-UTEQ)
+  version: 1.0.0
+  description: |
+    Contrato del microservicio **ms-propuestas** de SIC-UTEQ, el sistema distribuido de gestión de la
+    Unidad de Integración Curricular de la UTEQ (PFC de Aplicaciones Distribuidas, 7.º B).
+    Según ADR-003, este servicio es dueño de los temas, las propuestas de anteproyecto, la decisión de
+    la comisión y el tutor elegido, y atiende HU-12 (RF-11), HU-01 (RF-01) y HU-02 (RF-02).
+
+    Ciclo de vida de una propuesta:
+    `TEMA_EN_REVISION` → `TEMA_APROBADO` o `TEMA_RECHAZADO` → (el estudiante sube el PDF) `ENVIADA` →
+    `APROBADA` o `RECHAZADA`. Sin tema aprobado no se acepta el PDF (HU-12).
+
+    Reglas comunes:
+    - Todas las rutas pasan por el API Gateway con el prefijo `/api/v1`, que envía `/api/v1/propuestas`
+      a este servicio (tabla de rutas de ADR-003).
+    - Todas las rutas exigen un JWT de acceso emitido por ms-usuarios (`Authorization: Bearer <token>`).
+      El id del usuario va en `sub` y el rol (`ESTUDIANTE`, `DOCENTE` o `COORDINADOR`) en `rol` (RNF-08).
+    - Todos los errores usan el mismo cuerpo, `ProblemaDetalle`, con el tipo de contenido
+      `application/problem+json` de RFC 9457.
+    - Los listados se paginan con `pagina` (empieza en 0) y `tamano` (de 1 a 50, por defecto 10).
+    - Los datos de los ejemplos son los datos ficticios del esqueleto de E1 (dominio reservado `uteq.example`).
+
+    Taller GA-TL-04, trabajo individual de Rivas Piloso Dayver Yahir.
+  contact:
+    name: Rivas Piloso Dayver Yahir (grupo BMRZ, Aplicaciones Distribuidas, UTEQ)
+    url: https://github.com/Troyano2004/TA-PFC-E1/tree/main/docs/ga-tl-04
+servers:
+  - url: http://localhost:{puerto}/api/v1
+    description: API Gateway en la máquina local. 8080 es el puerto por defecto de Spring Boot; el equipo aún no fija otro.
+    variables:
+      puerto:
+        default: '8080'
+tags:
+  - name: Propuestas
+    description: Registro del tema, consulta y corrección de propuestas (HU-12)
+  - name: Archivos
+    description: PDF de la propuesta de anteproyecto (HU-01)
+  - name: Decisiones
+    description: Decisiones de la comisión sobre el tema y sobre la propuesta (HU-12, HU-02)
+security:
+  - bearerAuth: []
+paths:
+  /propuestas:
+    get:
+      tags: [Propuestas]
+      operationId: listarPropuestas
+      summary: Listar propuestas con filtros y paginación
+      description: |
+        Roles: `COORDINADOR` ve todas y puede filtrar por estudiante; `DOCENTE` ve las que tutoriza;
+        `ESTUDIANTE` solo ve las suyas (el servicio aplica el filtro con el `sub` del JWT y no acepta
+        `idEstudiante`). La comisión usa este listado para ver los temas y propuestas pendientes (HU-02, HU-12).
+        Los nombres del estudiante y del tutor se piden a ms-usuarios (interacción I09).
+      parameters:
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/Tamano'
+        - $ref: '#/components/parameters/EstadoFiltro'
+        - $ref: '#/components/parameters/IdEstudianteFiltro'
+      responses:
+        '200':
+          description: Página de propuestas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaPropuestas'
+              example:
+                elementos:
+                  - id: 1
+                    titulo: Aplicación móvil para el seguimiento de prácticas preprofesionales
+                    descripcion: App para que el estudiante registre sus horas y actividades de prácticas y el tutor académico las valide.
+                    estado: ENVIADA
+                    estudiante:
+                      id: 1
+                      nombres: Andrea Paola Cedeño Mora
+                      correo: acedeno@uteq.example
+                      rol: ESTUDIANTE
+                    tutor:
+                      id: 10
+                      nombres: Carlos Alberto Ruiz León
+                      correo: cruiz@uteq.example
+                      rol: DOCENTE
+                    fechaRegistro: '2026-11-02T09:15:00-05:00'
+                    fechaEnvio: '2026-11-10'
+                    archivo:
+                      id: 1
+                      nombre: propuesta-cedeno-mora.pdf
+                      tamanoBytes: 1843200
+                      subidoEn: '2026-11-10T16:42:10-05:00'
+                  - id: 2
+                    titulo: Sistema de alerta temprana de deserción estudiantil con aprendizaje automático
+                    descripcion: Modelo que estima el riesgo de deserción con datos académicos y avisa a la coordinación.
+                    estado: APROBADA
+                    estudiante:
+                      id: 2
+                      nombres: Luis Fernando Vera Alava
+                      correo: lvera@uteq.example
+                      rol: ESTUDIANTE
+                    tutor:
+                      id: 11
+                      nombres: Patricia Elena Mora Bravo
+                      correo: pmora@uteq.example
+                      rol: DOCENTE
+                    fechaRegistro: '2026-10-20T11:03:00-05:00'
+                    fechaEnvio: '2026-10-28'
+                    archivo:
+                      id: 2
+                      nombre: propuesta-vera-alava.pdf
+                      tamanoBytes: 2516582
+                      subidoEn: '2026-10-28T08:30:55-05:00'
+                paginacion:
+                  pagina: 0
+                  tamano: 2
+                  totalElementos: 3
+                  totalPaginas: 2
+        '400':
+          description: Un parámetro de paginación o de filtro no es válido.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaDetalle'
+              example:
+                type: https://uteq.example/sic/problemas/datos-invalidos
+                title: Datos inválidos
+                status: 400
+                detail: El parámetro tamano debe estar entre 1 y 50.
+                instance: /api/v1/propuestas
+                errores:
+                  - campo: tamano
+                    mensaje: debe estar entre 1 y 50
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          description: Un estudiante intentó filtrar por otro estudiante.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaDetalle'
+              example:
+                type: https://uteq.example/sic/problemas/sin-permiso
+                title: Sin permiso
+                status: 403
+                detail: Un estudiante solo puede listar sus propias propuestas.
+                instance: /api/v1/propuestas
+        '404':
+          description: No existe el estudiante usado como filtro (ms-usuarios respondió 404).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaDetalle'
+              example:
+                type: https://uteq.example/sic/problemas/usuario-no-encontrado
+                title: Usuario no encontrado
+                status: 404
+                detail: No existe el estudiante 99.
+                instance: /api/v1/propuestas
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '503':
+          $ref: '#/components/responses/UsuariosNoDisponible'
+    post:
+      tags: [Propuestas]
+      operationId: registrarTema
+      summary: Registrar el tema de una propuesta (HU-12, RF-11)
+      description: |
+        Rol: `ESTUDIANTE`. El estudiante sale del `sub` del JWT, no del cuerpo. La propuesta nace en
+        `TEMA_EN_REVISION` y la comisión la ve en su listado. El tutor elegido debe existir en ms-usuarios
+        con rol `DOCENTE`. Solo se aceptan temas dentro de las fechas del cronograma académico (RB-03).
+
+        Si se repite la petición con la misma `Idempotency-Key` (por ejemplo, porque la red se cortó
+        antes de recibir la respuesta), no se crea otra propuesta: se devuelve la existente con `200`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TemaNuevo'
+            example:
+              titulo: Plataforma web para la reserva de laboratorios de la facultad
+              descripcion: Reserva en línea de los laboratorios de la FCCDD con aprobación del responsable de cada laboratorio.
+              idTutor: 10
+      responses:
+        '201':
+          description: Tema registrado; la propuesta queda en `TEMA_EN_REVISION`.
+          headers:
+            Location:
+              description: Ruta de la propuesta creada.
+              schema:
+                type: string
+                format: uri-reference
+              example: /api/v1/propuestas/3
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Propuesta'
+              example:
+                id: 3
+                titulo: Plataforma web para la reserva de laboratorios de la facultad
+                descripcion: Reserva en línea de los laboratorios de la FCCDD con aprobación del responsable de cada laboratorio.
+                estado: TEMA_EN_REVISION
+                estudiante:
+                  id: 3
+                  nombres: María José Torres Quinto
+                  correo: mtorres@uteq.example
+                  rol: ESTUDIANTE
+                tutor:
+                  id: 10
+                  nombres: Carlos Alberto Ruiz León
+                  correo: cruiz@uteq.example
+                  rol: DOCENTE
+                fechaRegistro: '2026-11-18T10:24:00-05:00'
+                fechaEnvio: null
+                archivo: null
+        '200':
+          description: Petición repetida con la misma `Idempotency-Key`; se devuelve la propuesta que ya existía.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Propuesta'
+              example:
+                id: 3
+                titulo: Plataforma web para la reserva de laboratorios de la facultad
+                descripcion: Reserva en línea de los laboratorios de la FCCDD con aprobación del responsable de cada laboratorio.
+                estado: TEMA_EN_REVISION
+                estudiante:
+                  id: 3
+                  nombres: María José Torres Quinto
+                  correo: mtorres@uteq.example
+                  rol: ESTUDIANTE
+                tutor:
+                  id: 10
+                  nombres: Carlos Alberto Ruiz León
+                  correo: cruiz@uteq.example
+                  rol: DOCENTE
+                fechaRegistro: '2026-11-18T10:24:00-05:00'
+                fechaEnvio: null
+                archivo: null
+        '400':
+          description: El cuerpo no cumple el esquema `TemaNuevo`.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaDetalle'
+              example:
+                type: https://uteq.example/sic/problemas/datos-invalidos
+                title: Datos inválidos
+                status: 400
+                detail: La solicitud tiene 2 campos con errores.
+                instance: /api/v1/propuestas
+                errores:
+                  - campo: titulo
+                    mensaje: debe tener entre 10 y 250 caracteres
+                  - campo: idTutor
+                    mensaje: es obligatorio
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          description: El usuario no tiene el rol `ESTUDIANTE`.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaDetalle'
+              example:
+                type: https://uteq.example/sic/problemas/sin-permiso
+                title: Sin permiso
+                status: 403
+                detail: Solo un estudiante puede registrar un tema.
+                instance: /api/v1/propuestas
+        '404':
+          description: El tutor indicado no existe en ms-usuarios.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaDetalle'
+              example:
+                type: https://uteq.example/sic/problemas/usuario-no-encontrado
+                title: Usuario no encontrado
+                status: 404
+                detail: No existe el tutor 15.
+                instance: /api/v1/propuestas
+        '422':
+          description: El pedido está bien formado pero rompe una regla del proceso (fuera del cronograma o tutor que no es docente).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaDetalle'
+              example:
+                type: https://uteq.example/sic/problemas/fuera-de-cronograma
+                title: Fuera del cronograma
+                status: 422
+                detail: El registro de temas del periodo 2026-2027 está cerrado según el cronograma académico.
+                instance: /api/v1/propuestas
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '503':
+          $ref: '#/components/responses/UsuariosNoDisponible'
+  /propuestas/{idPropuesta}:
+    parameters:
+      - $ref: '#/components/parameters/IdPropuesta'
+    get:
+      tags: [Propuestas]
+      operationId: obtenerPropuesta
+      summary: Consultar una propuesta por su id
+      description: |
+        Roles: el estudiante dueño, su tutor o un `COORDINADOR`. Devuelve la propuesta con los datos del
+        estudiante y del tutor que ms-propuestas pide a ms-usuarios, como en el esqueleto de E1.
+        Si ms-usuarios no responde en 2000 ms, responde `503` (RNF-05).
+      responses:
+        '200':
+          description: La propuesta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Propuesta'
+              example:
+                id: 1
+                titulo: Aplicación móvil para el seguimiento de prácticas preprofesionales
+                descripcion: App para que el estudiante registre sus horas y actividades de prácticas y el tutor académico las valide.
+                estado: ENVIADA
+                estudiante:
+                  id: 1
+                  nombres: Andrea Paola Cedeño Mora
+                  correo: acedeno@uteq.example
+                  rol: ESTUDIANTE
+                tutor:
+                  id: 10
+                  nombres: Carlos Alberto Ruiz León
+                  correo: cruiz@uteq.example
+                  rol: DOCENTE
+                fechaRegistro: '2026-11-02T09:15:00-05:00'
+                fechaEnvio: '2026-11-10'
+                archivo:
+                  id: 1
+                  nombre: propuesta-cedeno-mora.pdf
+                  tamanoBytes: 1843200
+                  subidoEn: '2026-11-10T16:42:10-05:00'
+        '400':
+          $ref: '#/components/responses/IdInvalido'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          description: El usuario no es el dueño, ni el tutor, ni coordinador.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaDetalle'
+              example:
+                type: https://uteq.example/sic/problemas/sin-permiso
+                title: Sin permiso
+                status: 403
+                detail: No puede ver la propuesta 1.
+                instance: /api/v1/propuestas/1
+        '404':
+          $ref: '#/components/responses/PropuestaNoEncontrada'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '503':
+          $ref: '#/components/responses/UsuariosNoDisponible'
+    patch:
+      tags: [Propuestas]
+      operationId: corregirTema
+      summary: Corregir el tema de una propuesta
+      description: |
+        Rol: el `ESTUDIANTE` dueño. Cambia título, descripción o tutor mientras la propuesta está en
+        `TEMA_EN_REVISION` o `TEMA_RECHAZADO`. Si estaba rechazada, vuelve a `TEMA_EN_REVISION` para que la
+        comisión la revise otra vez con las observaciones atendidas. Se envían solo los campos que cambian.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TemaCambios'
+            example:
+              titulo: Plataforma web para la reserva y el control de uso de los laboratorios de la FCCDD
+      responses:
+        '200':
+          description: Tema corregido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Propuesta'
+              example:
+                id: 3
+                titulo: Plataforma web para la reserva y el control de uso de los laboratorios de la FCCDD
+                descripcion: Reserva en línea de los laboratorios de la FCCDD con aprobación del responsable de cada laboratorio.
+                estado: TEMA_EN_REVISION
+                estudiante:
+                  id: 3
+                  nombres: María José Torres Quinto
+                  correo: mtorres@uteq.example
+                  rol: ESTUDIANTE
+                tutor:
+                  id: 10
+                  nombres: Carlos Alberto Ruiz León
+                  correo: cruiz@uteq.example
+                  rol: DOCENTE
+                fechaRegistro: '2026-11-18T10:24:00-05:00'
+                fechaEnvio: null
+                archivo: null
+        '400':
+          description: El cuerpo está vacío o un campo no es válido.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaDetalle'
+              example:
+                type: https://uteq.example/sic/problemas/datos-invalidos
+                title: Datos inválidos
+                status: 400
+                detail: Envíe al menos uno de los campos titulo, descripcion o idTutor.
+                instance: /api/v1/propuestas/3
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          description: El usuario no es el estudiante dueño de la propuesta.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaDetalle'
+              example:
+                type: https://uteq.example/sic/problemas/sin-permiso
+                title: Sin permiso
+                status: 403
+                detail: Solo el estudiante dueño puede corregir el tema de la propuesta 3.
+                instance: /api/v1/propuestas/3
+        '404':
+          $ref: '#/components/responses/PropuestaNoEncontrada'
+        '409':
+          description: El estado de la propuesta ya no permite corregir el tema.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaDetalle'
+              example:
+                type: https://uteq.example/sic/problemas/estado-no-permitido
+                title: Estado no permitido
+                status: 409
+                detail: El tema de la propuesta 2 ya no se puede corregir porque está en estado APROBADA.
+                instance: /api/v1/propuestas/2
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '503':
+          $ref: '#/components/responses/UsuariosNoDisponible'
+  /propuestas/{idPropuesta}/archivos:
+    parameters:
+      - $ref: '#/components/parameters/IdPropuesta'
+    post:
+      tags: [Archivos]
+      operationId: subirArchivoPropuesta
+      summary: Subir el PDF de la propuesta de anteproyecto (HU-01, RF-01)
+      description: |
+        Rol: el `ESTUDIANTE` dueño. Solo se acepta si el tema está en `TEMA_APROBADO` (HU-12). El archivo
+        debe ser PDF de hasta 10 MB (10 485 760 bytes, HU-01). Al guardarlo, la propuesta pasa a `ENVIADA`,
+        `fechaEnvio` toma la fecha del servidor y la comisión la ve en su listado.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ArchivoNuevo'
+            encoding:
+              archivo:
+                contentType: application/pdf
+      responses:
+        '201':
+          description: PDF guardado; la propuesta queda en `ENVIADA`.
+          headers:
+            Location:
+              description: Ruta de la propuesta a la que pertenece el archivo.
+              schema:
+                type: string
+                format: uri-reference
+              example: /api/v1/propuestas/3
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Archivo'
+              example:
+                id: 3
+                nombre: propuesta-torres-quinto.pdf
+                tamanoBytes: 2097152
+                subidoEn: '2026-11-26T15:08:31-05:00'
+        '400':
+          description: Falta el campo `archivo` en el formulario.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaDetalle'
+              example:
+                type: https://uteq.example/sic/problemas/datos-invalidos
+                title: Datos inválidos
+                status: 400
+                detail: Falta el archivo PDF de la propuesta.
+                instance: /api/v1/propuestas/3/archivos
+                errores:
+                  - campo: archivo
+                    mensaje: es obligatorio
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          description: El usuario no es el estudiante dueño de la propuesta.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaDetalle'
+              example:
+                type: https://uteq.example/sic/problemas/sin-permiso
+                title: Sin permiso
+                status: 403
+                detail: Solo el estudiante dueño puede subir el PDF de la propuesta 3.
+                instance: /api/v1/propuestas/3/archivos
+        '404':
+          $ref: '#/components/responses/PropuestaNoEncontrada'
+        '409':
+          description: El tema todavía no está aprobado, o la propuesta ya fue enviada.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaDetalle'
+              example:
+                type: https://uteq.example/sic/problemas/estado-no-permitido
+                title: Estado no permitido
+                status: 409
+                detail: No se puede subir la propuesta 3 porque su tema está en estado TEMA_EN_REVISION.
+                instance: /api/v1/propuestas/3/archivos
+        '413':
+          description: El archivo pasa de 10 MB.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaDetalle'
+              example:
+                type: https://uteq.example/sic/problemas/archivo-muy-grande
+                title: Archivo muy grande
+                status: 413
+                detail: El archivo pesa 12,4 MB y el máximo es 10 MB.
+                instance: /api/v1/propuestas/3/archivos
+        '415':
+          description: El archivo no es PDF.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaDetalle'
+              example:
+                type: https://uteq.example/sic/problemas/formato-no-permitido
+                title: Formato no permitido
+                status: 415
+                detail: Solo se aceptan archivos PDF; se recibió application/vnd.openxmlformats-officedocument.wordprocessingml.document.
+                instance: /api/v1/propuestas/3/archivos
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /propuestas/{idPropuesta}/decisiones:
+    parameters:
+      - $ref: '#/components/parameters/IdPropuesta'
+    get:
+      tags: [Decisiones]
+      operationId: listarDecisiones
+      summary: Historial de decisiones de una propuesta
+      description: |
+        Roles: el estudiante dueño, su tutor o un `COORDINADOR`. Muestra quién decidió, cuándo y con qué
+        observaciones, de la más reciente a la más antigua (trazabilidad que pide HU-02).
+      parameters:
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/Tamano'
+      responses:
+        '200':
+          description: Página de decisiones.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaDecisiones'
+              example:
+                elementos:
+                  - id: 7
+                    etapa: TEMA
+                    resultado: APROBADA
+                    observaciones: Tema pertinente para la carrera. Delimitar el alcance a los laboratorios de la FCCDD.
+                    estadoResultante: TEMA_APROBADO
+                    registradaPor:
+                      id: 20
+                      nombres: Jorge Iván Peña Salazar
+                      correo: jpena@uteq.example
+                      rol: COORDINADOR
+                    registradaEn: '2026-11-24T11:40:00-05:00'
+                paginacion:
+                  pagina: 0
+                  tamano: 10
+                  totalElementos: 1
+                  totalPaginas: 1
+        '400':
+          $ref: '#/components/responses/IdInvalido'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          description: El usuario no es el dueño, ni el tutor, ni coordinador.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaDetalle'
+              example:
+                type: https://uteq.example/sic/problemas/sin-permiso
+                title: Sin permiso
+                status: 403
+                detail: No puede ver las decisiones de la propuesta 3.
+                instance: /api/v1/propuestas/3/decisiones
+        '404':
+          $ref: '#/components/responses/PropuestaNoEncontrada'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+    post:
+      tags: [Decisiones]
+      operationId: registrarDecision
+      summary: Registrar la decisión de la comisión (HU-12 y HU-02, RF-11 y RF-02)
+      description: |
+        Rol: `COORDINADOR` (coordinación y comisión de titulación). La etapa sale del estado actual: si la
+        propuesta está en `TEMA_EN_REVISION` se decide el tema; si está en `ENVIADA`, la propuesta.
+        Las observaciones son obligatorias al decidir una propuesta (RF-02) y al rechazar un tema (HU-12).
+        El servicio guarda quién decidió y cuándo, y publica el evento `propuesta.decidida` en RabbitMQ
+        (interacción I13) para que ms-notificaciones avise al estudiante.
+        El cambio de estado es PC/EC: si no se confirma la escritura, se responde error y no se cambia nada.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionNueva'
+            example:
+              resultado: APROBADA
+              observaciones: Propuesta completa. Revisar la redacción del objetivo específico 2 antes del anteproyecto final.
+      responses:
+        '201':
+          description: Decisión registrada y estado de la propuesta actualizado.
+          headers:
+            Location:
+              description: Ruta del historial de decisiones de la propuesta.
+              schema:
+                type: string
+                format: uri-reference
+              example: /api/v1/propuestas/1/decisiones
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Decision'
+              example:
+                id: 9
+                etapa: PROPUESTA
+                resultado: APROBADA
+                observaciones: Propuesta completa. Revisar la redacción del objetivo específico 2 antes del anteproyecto final.
+                estadoResultante: APROBADA
+                registradaPor:
+                  id: 20
+                  nombres: Jorge Iván Peña Salazar
+                  correo: jpena@uteq.example
+                  rol: COORDINADOR
+                registradaEn: '2026-12-01T10:05:12-05:00'
+        '400':
+          description: Falta el resultado o faltan las observaciones obligatorias.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaDetalle'
+              example:
+                type: https://uteq.example/sic/problemas/datos-invalidos
+                title: Datos inválidos
+                status: 400
+                detail: Las observaciones son obligatorias para decidir una propuesta.
+                instance: /api/v1/propuestas/1/decisiones
+                errores:
+                  - campo: observaciones
+                    mensaje: es obligatorio
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          description: El usuario no tiene el rol `COORDINADOR`.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaDetalle'
+              example:
+                type: https://uteq.example/sic/problemas/sin-permiso
+                title: Sin permiso
+                status: 403
+                detail: Solo la coordinación puede registrar decisiones.
+                instance: /api/v1/propuestas/1/decisiones
+        '404':
+          $ref: '#/components/responses/PropuestaNoEncontrada'
+        '409':
+          description: La propuesta no está esperando una decisión.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaDetalle'
+              example:
+                type: https://uteq.example/sic/problemas/estado-no-permitido
+                title: Estado no permitido
+                status: 409
+                detail: La propuesta 2 está en estado APROBADA y no espera una decisión.
+                instance: /api/v1/propuestas/2/decisiones
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        JWT de acceso firmado por ms-usuarios con su clave RSA y validado por el API Gateway con la clave
+        pública. Dura como máximo 60 minutos (RNF-08).
+  parameters:
+    IdPropuesta:
+      name: idPropuesta
+      in: path
+      required: true
+      description: Id de la propuesta.
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+      example: 1
+    Pagina:
+      name: pagina
+      in: query
+      required: false
+      description: Número de página, empieza en 0.
+      schema:
+        type: integer
+        format: int32
+        minimum: 0
+        default: 0
+    Tamano:
+      name: tamano
+      in: query
+      required: false
+      description: Elementos por página.
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 50
+        default: 10
+    EstadoFiltro:
+      name: estado
+      in: query
+      required: false
+      description: Devuelve solo las propuestas en este estado.
+      schema:
+        $ref: '#/components/schemas/EstadoPropuesta'
+    IdEstudianteFiltro:
+      name: idEstudiante
+      in: query
+      required: false
+      description: Devuelve solo las propuestas de este estudiante. Solo para `COORDINADOR` y `DOCENTE`.
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: UUID que genera el cliente para que un reintento no cree dos propuestas.
+      schema:
+        type: string
+        format: uuid
+      example: 6f1c9e2a-3b7d-4c58-9a14-2e5b8d0f7c33
+  responses:
+    NoAutenticado:
+      description: Falta el JWT, está alterado o venció.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemaDetalle'
+          example:
+            type: https://uteq.example/sic/problemas/no-autenticado
+            title: No autenticado
+            status: 401
+            detail: Falta el token de acceso o ya no es válido.
+            instance: /api/v1/propuestas
+    IdInvalido:
+      description: El id de la ruta no es un número entero positivo.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemaDetalle'
+          example:
+            type: https://uteq.example/sic/problemas/datos-invalidos
+            title: Datos inválidos
+            status: 400
+            detail: El id de la propuesta debe ser un número entero positivo.
+            instance: /api/v1/propuestas/abc
+            errores:
+              - campo: idPropuesta
+                mensaje: debe ser un número entero positivo
+    PropuestaNoEncontrada:
+      description: No existe una propuesta con ese id.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemaDetalle'
+          example:
+            type: https://uteq.example/sic/problemas/propuesta-no-encontrada
+            title: Propuesta no encontrada
+            status: 404
+            detail: No existe la propuesta 999.
+            instance: /api/v1/propuestas/999
+    ErrorInterno:
+      description: Error no previsto en el servicio. El detalle técnico queda en el log, no en la respuesta.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemaDetalle'
+          example:
+            type: https://uteq.example/sic/problemas/error-interno
+            title: Error interno
+            status: 500
+            detail: Ocurrió un error inesperado. Intente de nuevo más tarde.
+            instance: /api/v1/propuestas
+    UsuariosNoDisponible:
+      description: ms-usuarios no respondió dentro del tiempo límite (2000 ms) y no hay copia en caché (RNF-05).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemaDetalle'
+          example:
+            type: https://uteq.example/sic/problemas/servicio-no-disponible
+            title: Servicio no disponible
+            status: 503
+            detail: ms-usuarios no está disponible.
+            instance: /api/v1/propuestas/1
+  schemas:
+    EstadoPropuesta:
+      type: string
+      description: Estado de la propuesta en su ciclo de vida.
+      enum:
+        - TEMA_EN_REVISION
+        - TEMA_APROBADO
+        - TEMA_RECHAZADO
+        - ENVIADA
+        - APROBADA
+        - RECHAZADA
+      example: ENVIADA
+    Usuario:
+      type: object
+      description: Datos del usuario que ms-propuestas obtiene de ms-usuarios (mismos campos que UsuarioDto del esqueleto).
+      required: [id, nombres, correo, rol]
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 10
+        nombres:
+          type: string
+          example: Carlos Alberto Ruiz León
+        correo:
+          type: string
+          format: email
+          example: cruiz@uteq.example
+        rol:
+          type: string
+          enum: [ESTUDIANTE, DOCENTE, COORDINADOR]
+          example: DOCENTE
+    Archivo:
+      type: object
+      description: PDF de la propuesta guardado por el servicio.
+      required: [id, nombre, tamanoBytes, subidoEn]
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        nombre:
+          type: string
+          example: propuesta-cedeno-mora.pdf
+        tamanoBytes:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 10485760
+          example: 1843200
+        subidoEn:
+          type: string
+          format: date-time
+          example: '2026-11-10T16:42:10-05:00'
+    Propuesta:
+      type: object
+      required: [id, titulo, estado, estudiante, tutor, fechaRegistro]
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        titulo:
+          type: string
+          minLength: 10
+          maxLength: 250
+          example: Aplicación móvil para el seguimiento de prácticas preprofesionales
+        descripcion:
+          type: string
+          maxLength: 1000
+          nullable: true
+          example: App para que el estudiante registre sus horas y actividades de prácticas y el tutor académico las valide.
+        estado:
+          $ref: '#/components/schemas/EstadoPropuesta'
+        estudiante:
+          $ref: '#/components/schemas/Usuario'
+        tutor:
+          $ref: '#/components/schemas/Usuario'
+        fechaRegistro:
+          type: string
+          format: date-time
+          description: Momento en que se registró el tema.
+          example: '2026-11-02T09:15:00-05:00'
+        fechaEnvio:
+          type: string
+          format: date
+          nullable: true
+          description: Fecha en que se subió el PDF; null mientras no se envía.
+          example: '2026-11-10'
+        archivo:
+          type: object
+          nullable: true
+          description: PDF subido (mismos campos que Archivo); null mientras el estudiante no lo envía.
+          required: [id, nombre, tamanoBytes, subidoEn]
+          properties:
+            id:
+              type: integer
+              format: int64
+              example: 1
+            nombre:
+              type: string
+              example: propuesta-cedeno-mora.pdf
+            tamanoBytes:
+              type: integer
+              format: int64
+              minimum: 1
+              maximum: 10485760
+              example: 1843200
+            subidoEn:
+              type: string
+              format: date-time
+              example: '2026-11-10T16:42:10-05:00'
+    TemaNuevo:
+      type: object
+      required: [titulo, idTutor]
+      additionalProperties: false
+      properties:
+        titulo:
+          type: string
+          minLength: 10
+          maxLength: 250
+          example: Plataforma web para la reserva de laboratorios de la facultad
+        descripcion:
+          type: string
+          maxLength: 1000
+          example: Reserva en línea de los laboratorios de la FCCDD con aprobación del responsable de cada laboratorio.
+        idTutor:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Docente que el estudiante elige como tutor.
+          example: 10
+    TemaCambios:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        titulo:
+          type: string
+          minLength: 10
+          maxLength: 250
+          example: Plataforma web para la reserva y el control de uso de los laboratorios de la FCCDD
+        descripcion:
+          type: string
+          maxLength: 1000
+          example: Reserva en línea de los laboratorios de la FCCDD con aprobación del responsable de cada laboratorio.
+        idTutor:
+          type: integer
+          format: int64
+          minimum: 1
+          example: 11
+    ArchivoNuevo:
+      type: object
+      required: [archivo]
+      properties:
+        archivo:
+          type: string
+          format: binary
+          description: PDF de la propuesta, de hasta 10 MB.
+    Decision:
+      type: object
+      required: [id, etapa, resultado, estadoResultante, registradaPor, registradaEn]
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 9
+        etapa:
+          type: string
+          enum: [TEMA, PROPUESTA]
+          example: PROPUESTA
+        resultado:
+          type: string
+          enum: [APROBADA, RECHAZADA]
+          example: APROBADA
+        observaciones:
+          type: string
+          maxLength: 2000
+          nullable: true
+          example: Propuesta completa. Revisar la redacción del objetivo específico 2 antes del anteproyecto final.
+        estadoResultante:
+          $ref: '#/components/schemas/EstadoPropuesta'
+        registradaPor:
+          $ref: '#/components/schemas/Usuario'
+        registradaEn:
+          type: string
+          format: date-time
+          example: '2026-12-01T10:05:12-05:00'
+    DecisionNueva:
+      type: object
+      required: [resultado]
+      additionalProperties: false
+      properties:
+        resultado:
+          type: string
+          enum: [APROBADA, RECHAZADA]
+          example: APROBADA
+        observaciones:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          description: Obligatorias al decidir una propuesta y al rechazar un tema.
+          example: Propuesta completa. Revisar la redacción del objetivo específico 2 antes del anteproyecto final.
+    Paginacion:
+      type: object
+      required: [pagina, tamano, totalElementos, totalPaginas]
+      properties:
+        pagina:
+          type: integer
+          format: int32
+          minimum: 0
+          example: 0
+        tamano:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 50
+          example: 10
+        totalElementos:
+          type: integer
+          format: int64
+          minimum: 0
+          example: 3
+        totalPaginas:
+          type: integer
+          format: int32
+          minimum: 0
+          example: 1
+    PaginaPropuestas:
+      type: object
+      required: [elementos, paginacion]
+      properties:
+        elementos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Propuesta'
+        paginacion:
+          $ref: '#/components/schemas/Paginacion'
+    PaginaDecisiones:
+      type: object
+      required: [elementos, paginacion]
+      properties:
+        elementos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Decision'
+        paginacion:
+          $ref: '#/components/schemas/Paginacion'
+    ErrorCampo:
+      type: object
+      required: [campo, mensaje]
+      properties:
+        campo:
+          type: string
+          example: titulo
+        mensaje:
+          type: string
+          example: debe tener entre 10 y 250 caracteres
+    ProblemaDetalle:
+      type: object
+      description: Formato único de error de todos los endpoints, basado en RFC 9457 (application/problem+json).
+      required: [type, title, status, detail, instance]
+      properties:
+        type:
+          type: string
+          format: uri
+          description: URI que identifica el tipo de error.
+          example: https://uteq.example/sic/problemas/datos-invalidos
+        title:
+          type: string
+          description: Resumen corto del tipo de error; no cambia entre casos.
+          example: Datos inválidos
+        status:
+          type: integer
+          format: int32
+          minimum: 400
+          maximum: 599
+          example: 400
+        detail:
+          type: string
+          description: Explicación de este caso concreto, para mostrar al usuario.
+          example: La solicitud tiene 2 campos con errores.
+        instance:
+          type: string
+          format: uri-reference
+          description: Ruta que produjo el error.
+          example: /api/v1/propuestas
+        errores:
+          type: array
+          description: Errores por campo; solo en respuestas 400.
+          items:
+            $ref: '#/components/schemas/ErrorCampo'
