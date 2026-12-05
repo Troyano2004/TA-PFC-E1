@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: SIC-UTEQ - API de ms-propuestas
+  title: API REST de ms-propuestas (SIC-UTEQ), taller GA-TL-04
   version: 1.0.0
   description: |
     Contrato del microservicio ms-propuestas de SIC-UTEQ, el sistema distribuido de gestión de la
@@ -360,6 +360,136 @@ paths:
                 detail: La propuesta 2 está en TEMA_PENDIENTE. El PDF se carga cuando la comisión aprueba el tema.
                 instance: /api/v1/propuestas/2/archivo
                 codigo: TEMA_NO_APROBADO
+                timestamp: '2026-12-03T10:21:07-05:00'
+                errores: []
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+  /api/v1/propuestas/{propuestaId}/decisiones:
+    parameters:
+      - $ref: '#/components/parameters/PropuestaId'
+    get:
+      tags: [Decisiones]
+      operationId: listarDecisiones
+      summary: Historial de decisiones de una propuesta, paginado
+      description: Lista las decisiones sobre el tema y sobre la propuesta, de la más reciente a la más antigua.
+      parameters:
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/Tamanio'
+      responses:
+        '200':
+          description: Página de decisiones.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaDecisiones'
+              example:
+                contenido:
+                  - id: 7
+                    etapa: TEMA
+                    resultado: APROBADA
+                    observaciones: Tema pertinente con la línea de Desarrollo de software.
+                    estadoPropuesta: TEMA_APROBADO
+                    registradaPor:
+                      id: 21
+                      nombres: María Fernanda Vera Zambrano
+                      correo: mvera@uteq.edu.ec
+                    fechaRegistro: '2026-11-06T15:30:00-05:00'
+                pagina: 0
+                tamanio: 20
+                totalElementos: 1
+                totalPaginas: 1
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/PropuestaNoEncontrada'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+    post:
+      tags: [Decisiones]
+      operationId: registrarDecision
+      summary: Registra la decisión de la comisión sobre el tema o la propuesta (HU-12, HU-02)
+      description: |
+        Solo los roles COMISION y COORDINADOR. Con `etapa: TEMA` la propuesta debe estar en
+        `TEMA_PENDIENTE`; con `etapa: PROPUESTA` debe estar en `EN_REVISION`. Un rechazo sin
+        observaciones devuelve 400. El servicio guarda quién decidió y cuándo, y publica el evento
+        `propuesta.decidida` en RabbitMQ para que ms-notificaciones avise al estudiante.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NuevaDecision'
+            example:
+              etapa: PROPUESTA
+              resultado: RECHAZADA
+              observaciones: >-
+                El objetivo general no se puede medir. Reformular con un indicador y ajustar el
+                alcance a una sola carrera.
+      responses:
+        '201':
+          description: Decisión registrada.
+          headers:
+            Location:
+              description: Ruta de la decisión creada.
+              schema:
+                type: string
+                example: /api/v1/propuestas/1/decisiones/8
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Decision'
+              example:
+                id: 8
+                etapa: PROPUESTA
+                resultado: RECHAZADA
+                observaciones: >-
+                  El objetivo general no se puede medir. Reformular con un indicador y ajustar el
+                  alcance a una sola carrera.
+                estadoPropuesta: RECHAZADA
+                registradaPor:
+                  id: 21
+                  nombres: María Fernanda Vera Zambrano
+                  correo: mvera@uteq.edu.ec
+                fechaRegistro: '2026-11-17T10:05:00-05:00'
+        '400':
+          description: Faltan campos o se intentó rechazar sin observaciones.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                type: https://sic-uteq.example/errores/validacion
+                title: Solicitud inválida
+                status: 400
+                detail: La solicitud tiene 1 campo con errores.
+                instance: /api/v1/propuestas/1/decisiones
+                codigo: VALIDACION
+                timestamp: '2026-12-03T10:21:07-05:00'
+                errores:
+                  - campo: observaciones
+                    mensaje: es obligatoria cuando el resultado es RECHAZADA
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/PropuestaNoEncontrada'
+        '409':
+          description: La propuesta no está en el estado que exige la etapa.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                type: https://sic-uteq.example/errores/estado-no-permitido
+                title: Conflicto con el estado actual
+                status: 409
+                detail: La propuesta 1 ya fue decidida (APROBADA).
+                instance: /api/v1/propuestas/1/decisiones
+                codigo: ESTADO_NO_PERMITIDO
                 timestamp: '2026-12-03T10:21:07-05:00'
                 errores: []
         '500':
@@ -750,3 +880,76 @@ components:
           format: uuid
           description: Id para buscar el error en los logs. Solo aparece en los 500.
           example: 7c1e9a52-3f4d-4b8e-9a61-2d0f5c8b7e34
+
+    NuevaDecision:
+      type: object
+      required: [etapa, resultado]
+      properties:
+        etapa:
+          type: string
+          enum: [TEMA, PROPUESTA]
+          description: Qué se está decidiendo.
+          example: PROPUESTA
+        resultado:
+          type: string
+          enum: [APROBADA, RECHAZADA]
+          example: RECHAZADA
+        observaciones:
+          type: string
+          maxLength: 2000
+          description: Obligatoria cuando el resultado es RECHAZADA.
+          example: El objetivo general no se puede medir.
+
+    Decision:
+      type: object
+      required: [id, etapa, resultado, estadoPropuesta, registradaPor, fechaRegistro]
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 8
+        etapa:
+          type: string
+          enum: [TEMA, PROPUESTA]
+          example: PROPUESTA
+        resultado:
+          type: string
+          enum: [APROBADA, RECHAZADA]
+          example: RECHAZADA
+        observaciones:
+          type: string
+          nullable: true
+          example: El objetivo general no se puede medir.
+        estadoPropuesta:
+          $ref: '#/components/schemas/EstadoPropuesta'
+        registradaPor:
+          $ref: '#/components/schemas/UsuarioResumen'
+        fechaRegistro:
+          type: string
+          format: date-time
+          example: '2026-11-17T10:05:00-05:00'
+
+    PaginaDecisiones:
+      type: object
+      required: [contenido, pagina, tamanio, totalElementos, totalPaginas]
+      properties:
+        contenido:
+          type: array
+          items:
+            $ref: '#/components/schemas/Decision'
+        pagina:
+          type: integer
+          format: int32
+          example: 0
+        tamanio:
+          type: integer
+          format: int32
+          example: 20
+        totalElementos:
+          type: integer
+          format: int64
+          example: 1
+        totalPaginas:
+          type: integer
+          format: int32
+          example: 1
