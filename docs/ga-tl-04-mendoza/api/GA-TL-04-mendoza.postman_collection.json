@@ -1,0 +1,1782 @@
+{
+  "info": {
+    "_postman_id": "54882f6c-2934-5df9-889d-8abdfbc571f7",
+    "name": "GA-TL-04 Mendoza - ms-propuestas (SIC-UTEQ)",
+    "description": "Contrato del microservicio **ms-propuestas** del sistema SIC-UTEQ (gestión de la\nUnidad de Integración Curricular de la UTEQ). Es el servicio del proceso central del\nnegocio: el estudiante registra su propuesta de titulación, la corrige mientras no ha\nsido revisada y la coordinación de carrera la aprueba o la rechaza (HU-01 y HU-02).\n\nReglas comunes a todas las rutas:\n- Todas exigen un JWT RS256 emitido por ms-usuarios en `Authorization: Bearer <token>`.\n  Sin token, o con un token vencido o mal firmado, la respuesta es 401 (RNF-08).\n- El rol (`ESTUDIANTE`, `DOCENTE` o `COORDINADOR`) y el id del usuario salen del token,\n  nunca del cuerpo de la petición.\n- Los listados están paginados: `pagina` empieza en 1 y `tamano` va de 1 a 100.\n- Todos los errores usan el mismo formato, el esquema `Problema` (RFC 9457,\n  `application/problem+json`), con un `codigo` estable que la aplicación web reconoce\n  sin leer el texto.\n\nTaller GA-TL-04 de Aplicaciones Distribuidas (UTEQ, séptimo B), autor:\nMendoza Villarroel Elian Jossue.\n",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Propuestas",
+      "item": [
+        {
+          "id": "272de25a-eee5-5e6c-980e-bdec8ed0579e",
+          "name": "GET /api/v1/propuestas - Lista las propuestas visibles para quien consulta",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas?pagina=1&tamano=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas"
+              ],
+              "query": [
+                {
+                  "key": "estado",
+                  "value": "ENVIADA",
+                  "description": "Filtra por estado; sin él se devuelven todos",
+                  "disabled": true
+                },
+                {
+                  "key": "pagina",
+                  "value": "1",
+                  "description": "Número de página, empieza en 1",
+                  "disabled": false
+                },
+                {
+                  "key": "tamano",
+                  "value": "20",
+                  "description": "Cantidad de elementos por página",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "El estudiante ve solo las suyas, el docente las que dirige como tutor y el\ncoordinador todas. Se ordenan de la más reciente a la más antigua."
+          },
+          "response": [
+            {
+              "id": "45ac55b6-4c86-5ecb-af98-4d1782e4ffb9",
+              "name": "200 OK - Primera página que ve la coordinadora",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas?pagina=1&tamano=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas"
+                  ],
+                  "query": [
+                    {
+                      "key": "estado",
+                      "value": "ENVIADA",
+                      "description": "Filtra por estado; sin él se devuelven todos",
+                      "disabled": true
+                    },
+                    {
+                      "key": "pagina",
+                      "value": "1",
+                      "description": "Número de página, empieza en 1",
+                      "disabled": false
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "20",
+                      "description": "Cantidad de elementos por página",
+                      "disabled": false
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"contenido\": [\n    {\n      \"id\": 3,\n      \"titulo\": \"Plataforma web para la reserva de laboratorios de la facultad\",\n      \"estado\": \"ENVIADA\",\n      \"fechaEnvio\": \"2026-11-18\",\n      \"idEstudiante\": 3,\n      \"idTutor\": 10\n    },\n    {\n      \"id\": 1,\n      \"titulo\": \"Aplicación móvil para el seguimiento de prácticas preprofesionales\",\n      \"estado\": \"EN_REVISION\",\n      \"fechaEnvio\": \"2026-11-10\",\n      \"idEstudiante\": 1,\n      \"idTutor\": 10\n    }\n  ],\n  \"pagina\": 1,\n  \"tamano\": 2,\n  \"totalElementos\": 3,\n  \"totalPaginas\": 2\n}"
+            },
+            {
+              "id": "1df64eed-eceb-5ced-87ca-b794f7805b68",
+              "name": "400 Bad Request - parametroInvalido",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas?pagina=1&tamano=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas"
+                  ],
+                  "query": [
+                    {
+                      "key": "estado",
+                      "value": "ENVIADA",
+                      "description": "Filtra por estado; sin él se devuelven todos",
+                      "disabled": true
+                    },
+                    {
+                      "key": "pagina",
+                      "value": "1",
+                      "description": "Número de página, empieza en 1",
+                      "disabled": false
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "20",
+                      "description": "Cantidad de elementos por página",
+                      "disabled": false
+                    }
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Bad Request\",\n  \"status\": 400,\n  \"detail\": \"pagina debe ser 1 o más y tamano debe estar entre 1 y 100\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"PARAMETRO_INVALIDO\",\n  \"fecha\": \"2026-12-05T10:15:00-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "id": "5bb70432-b0da-55b7-9773-75622437fa4d",
+              "name": "401 Unauthorized - sinToken",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas?pagina=1&tamano=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas"
+                  ],
+                  "query": [
+                    {
+                      "key": "estado",
+                      "value": "ENVIADA",
+                      "description": "Filtra por estado; sin él se devuelven todos",
+                      "disabled": true
+                    },
+                    {
+                      "key": "pagina",
+                      "value": "1",
+                      "description": "Número de página, empieza en 1",
+                      "disabled": false
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "20",
+                      "description": "Cantidad de elementos por página",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Unauthorized\",\n  \"status\": 401,\n  \"detail\": \"Falta el token de acceso, está vencido o su firma no es válida\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"NO_AUTENTICADO\",\n  \"fecha\": \"2026-12-05T10:15:00-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "id": "960d9b2c-5ca0-5da9-babf-31e238a37fec",
+              "name": "404 Not Found - paginaNoExiste",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas?pagina=1&tamano=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas"
+                  ],
+                  "query": [
+                    {
+                      "key": "estado",
+                      "value": "ENVIADA",
+                      "description": "Filtra por estado; sin él se devuelven todos",
+                      "disabled": true
+                    },
+                    {
+                      "key": "pagina",
+                      "value": "1",
+                      "description": "Número de página, empieza en 1",
+                      "disabled": false
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "20",
+                      "description": "Cantidad de elementos por página",
+                      "disabled": false
+                    }
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Not Found\",\n  \"status\": 404,\n  \"detail\": \"La página 5 no existe; hay 1 página\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"PAGINA_NO_EXISTE\",\n  \"fecha\": \"2026-12-05T10:15:00-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "id": "8586ade9-efbf-5467-975a-aa734ef15834",
+              "name": "500 Internal Server Error - errorInterno",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas?pagina=1&tamano=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas"
+                  ],
+                  "query": [
+                    {
+                      "key": "estado",
+                      "value": "ENVIADA",
+                      "description": "Filtra por estado; sin él se devuelven todos",
+                      "disabled": true
+                    },
+                    {
+                      "key": "pagina",
+                      "value": "1",
+                      "description": "Número de página, empieza en 1",
+                      "disabled": false
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "20",
+                      "description": "Cantidad de elementos por página",
+                      "disabled": false
+                    }
+                  ]
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Internal Server Error\",\n  \"status\": 500,\n  \"detail\": \"Ocurrió un error inesperado. Intente de nuevo en unos minutos\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"ERROR_INTERNO\",\n  \"fecha\": \"2026-12-05T10:15:00-05:00\",\n  \"errores\": []\n}"
+            }
+          ]
+        },
+        {
+          "id": "d0acd735-bb05-5949-a423-fa27c52f790e",
+          "name": "POST /api/v1/propuestas - Registra una propuesta de titulación (solo ESTUDIANTE)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas"
+              ]
+            },
+            "description": "El estudiante se toma del token. Un estudiante no puede tener dos propuestas\nactivas (ENVIADA, EN_REVISION o APROBADA). El tutor debe existir en ms-usuarios\ny tener el rol DOCENTE.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Sistema de control de asistencia con reconocimiento facial para la UTEQ\",\n  \"resumen\": \"Aplicación web que registra la asistencia de los estudiantes a clases mediante reconocimiento facial y genera reportes para los docentes.\",\n  \"idTutor\": 11\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "id": "01cb2c2a-d1e5-5290-a02c-aafaf85e20fc",
+              "name": "201 Created - creada",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Sistema de control de asistencia con reconocimiento facial para la UTEQ\",\n  \"resumen\": \"Aplicación web que registra la asistencia de los estudiantes a clases mediante reconocimiento facial y genera reportes para los docentes.\",\n  \"idTutor\": 11\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Location",
+                  "value": "/api/v1/propuestas/101"
+                }
+              ],
+              "body": "{\n  \"id\": 101,\n  \"titulo\": \"Sistema de control de asistencia con reconocimiento facial para la UTEQ\",\n  \"estado\": \"ENVIADA\",\n  \"fechaEnvio\": \"2026-12-05\",\n  \"idEstudiante\": 4,\n  \"idTutor\": 11\n}"
+            },
+            {
+              "id": "f0638f5d-a3d0-5b7c-b8fb-d0559c6c5219",
+              "name": "400 Bad Request - datosInvalidos",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Sistema de control de asistencia con reconocimiento facial para la UTEQ\",\n  \"resumen\": \"Aplicación web que registra la asistencia de los estudiantes a clases mediante reconocimiento facial y genera reportes para los docentes.\",\n  \"idTutor\": 11\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Bad Request\",\n  \"status\": 400,\n  \"detail\": \"La petición tiene datos incompletos o con formato incorrecto\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"DATOS_INVALIDOS\",\n  \"fecha\": \"2026-12-05T10:15:00-05:00\",\n  \"errores\": [\n    {\n      \"campo\": \"titulo\",\n      \"mensaje\": \"debe tener entre 10 y 250 caracteres\"\n    },\n    {\n      \"campo\": \"idTutor\",\n      \"mensaje\": \"es obligatorio\"\n    }\n  ]\n}"
+            },
+            {
+              "id": "797cd10d-b804-5098-8869-7befc7a10863",
+              "name": "401 Unauthorized - sinToken",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Sistema de control de asistencia con reconocimiento facial para la UTEQ\",\n  \"resumen\": \"Aplicación web que registra la asistencia de los estudiantes a clases mediante reconocimiento facial y genera reportes para los docentes.\",\n  \"idTutor\": 11\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Unauthorized\",\n  \"status\": 401,\n  \"detail\": \"Falta el token de acceso, está vencido o su firma no es válida\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"NO_AUTENTICADO\",\n  \"fecha\": \"2026-12-05T10:15:00-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "id": "7fb99e6d-e0d6-5f4e-aca5-554a1aa25bb9",
+              "name": "403 Forbidden - sinPermiso",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Sistema de control de asistencia con reconocimiento facial para la UTEQ\",\n  \"resumen\": \"Aplicación web que registra la asistencia de los estudiantes a clases mediante reconocimiento facial y genera reportes para los docentes.\",\n  \"idTutor\": 11\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Forbidden\",\n  \"status\": 403,\n  \"detail\": \"Su rol no permite realizar esta operación\",\n  \"instance\": \"/api/v1/propuestas/1/decision\",\n  \"codigo\": \"SIN_PERMISO\",\n  \"fecha\": \"2026-12-05T10:15:00-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "id": "d7c0b1cd-ae11-55a3-aae6-820d5733c780",
+              "name": "404 Not Found - tutorNoEncontrado",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Sistema de control de asistencia con reconocimiento facial para la UTEQ\",\n  \"resumen\": \"Aplicación web que registra la asistencia de los estudiantes a clases mediante reconocimiento facial y genera reportes para los docentes.\",\n  \"idTutor\": 11\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Not Found\",\n  \"status\": 404,\n  \"detail\": \"No existe el usuario 999\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"TUTOR_NO_ENCONTRADO\",\n  \"fecha\": \"2026-12-05T10:15:00-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "id": "9da6230a-d8c3-52af-bee7-e4b9d8893b57",
+              "name": "409 Conflict - propuestaExistente",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Sistema de control de asistencia con reconocimiento facial para la UTEQ\",\n  \"resumen\": \"Aplicación web que registra la asistencia de los estudiantes a clases mediante reconocimiento facial y genera reportes para los docentes.\",\n  \"idTutor\": 11\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Conflict\",\n  \"status\": 409,\n  \"detail\": \"Ya tiene una propuesta enviada, en revisión o aprobada\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"PROPUESTA_EXISTENTE\",\n  \"fecha\": \"2026-12-05T10:15:00-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "id": "ed5d5911-6e8b-54cf-b268-1583e387e542",
+              "name": "500 Internal Server Error - errorInterno",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Sistema de control de asistencia con reconocimiento facial para la UTEQ\",\n  \"resumen\": \"Aplicación web que registra la asistencia de los estudiantes a clases mediante reconocimiento facial y genera reportes para los docentes.\",\n  \"idTutor\": 11\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Internal Server Error\",\n  \"status\": 500,\n  \"detail\": \"Ocurrió un error inesperado. Intente de nuevo en unos minutos\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"ERROR_INTERNO\",\n  \"fecha\": \"2026-12-05T10:15:00-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "id": "95ef6c17-c956-5b70-880f-a31af5f64bf0",
+              "name": "503 Service Unavailable - usuariosCaido",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Sistema de control de asistencia con reconocimiento facial para la UTEQ\",\n  \"resumen\": \"Aplicación web que registra la asistencia de los estudiantes a clases mediante reconocimiento facial y genera reportes para los docentes.\",\n  \"idTutor\": 11\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Service Unavailable",
+              "code": 503,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Service Unavailable\",\n  \"status\": 503,\n  \"detail\": \"Los datos de usuarios no están disponibles en este momento. Intente de nuevo en unos minutos\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"SERVICIO_NO_DISPONIBLE\",\n  \"fecha\": \"2026-12-05T10:15:00-05:00\",\n  \"errores\": []\n}"
+            }
+          ]
+        },
+        {
+          "id": "8846b366-064f-5c88-8c50-3f6ad4f7f485",
+          "name": "GET /api/v1/propuestas/{id} - Devuelve el detalle de una propuesta por su id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "2"
+              ]
+            },
+            "description": "Incluye el nombre y el correo del estudiante y del tutor, que se piden a\nms-usuarios. Si ms-usuarios no responde, se usan los datos de la caché\n(`datosUsuarioDesde: cache`, con hasta 10 minutos de atraso)."
+          },
+          "response": [
+            {
+              "id": "814c5d88-3b77-5650-a71b-af5d4fcf6f69",
+              "name": "200 OK - aprobada",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/2",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    "2"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": 2,\n  \"titulo\": \"Sistema de alerta temprana de deserción estudiantil con aprendizaje automático\",\n  \"resumen\": \"Modelo de clasificación con datos académicos para avisar a la coordinación de estudiantes en riesgo.\",\n  \"estado\": \"APROBADA\",\n  \"fechaEnvio\": \"2026-10-28\",\n  \"estudiante\": {\n    \"id\": 2,\n    \"nombres\": \"María José Cedeño Alvarado\",\n    \"correo\": \"mcedenoa@uteq.edu.ec\",\n    \"rol\": \"ESTUDIANTE\"\n  },\n  \"tutor\": {\n    \"id\": 11,\n    \"nombres\": \"Carlos Andrés Vera Zambrano\",\n    \"correo\": \"cvera@uteq.edu.ec\",\n    \"rol\": \"DOCENTE\"\n  },\n  \"observaciones\": \"Tema pertinente para la línea de investigación de analítica de datos.\",\n  \"fechaDecision\": \"2026-11-04T16:20:00-05:00\",\n  \"datosUsuarioDesde\": \"ms-usuarios\"\n}"
+            },
+            {
+              "id": "11e67c94-40ea-5c1e-9ee2-19dfad753271",
+              "name": "400 Bad Request - idInvalido",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/2",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    "2"
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Bad Request\",\n  \"status\": 400,\n  \"detail\": \"No se pudo leer la petición: revise el JSON y los parámetros\",\n  \"instance\": \"/api/v1/propuestas/abc\",\n  \"codigo\": \"DATOS_INVALIDOS\",\n  \"fecha\": \"2026-12-05T10:15:00-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "id": "57679176-3994-519d-9cd1-fec88605c84d",
+              "name": "401 Unauthorized - sinToken",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/2",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    "2"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Unauthorized\",\n  \"status\": 401,\n  \"detail\": \"Falta el token de acceso, está vencido o su firma no es válida\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"NO_AUTENTICADO\",\n  \"fecha\": \"2026-12-05T10:15:00-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "id": "d03ad218-f758-5cb5-bae3-ba5bab0ce458",
+              "name": "403 Forbidden - sinPermiso",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/2",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    "2"
+                  ]
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Forbidden\",\n  \"status\": 403,\n  \"detail\": \"Su rol no permite realizar esta operación\",\n  \"instance\": \"/api/v1/propuestas/1/decision\",\n  \"codigo\": \"SIN_PERMISO\",\n  \"fecha\": \"2026-12-05T10:15:00-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "id": "36456aa7-e831-5779-ab89-b7b5f4a2fadf",
+              "name": "404 Not Found - noEncontrada",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/2",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    "2"
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Not Found\",\n  \"status\": 404,\n  \"detail\": \"No existe la propuesta 999\",\n  \"instance\": \"/api/v1/propuestas/999\",\n  \"codigo\": \"PROPUESTA_NO_ENCONTRADA\",\n  \"fecha\": \"2026-12-05T10:15:00-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "id": "836c4c0a-72f3-5723-84e3-4fe3ca22421b",
+              "name": "500 Internal Server Error - errorInterno",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/2",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    "2"
+                  ]
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Internal Server Error\",\n  \"status\": 500,\n  \"detail\": \"Ocurrió un error inesperado. Intente de nuevo en unos minutos\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"ERROR_INTERNO\",\n  \"fecha\": \"2026-12-05T10:15:00-05:00\",\n  \"errores\": []\n}"
+            }
+          ]
+        },
+        {
+          "id": "73ef30d4-45ab-5a96-a510-ebcffed3f8fe",
+          "name": "PUT /api/v1/propuestas/{id} - Corrige el título, el resumen o el tutor (solo el ESTUDIANTE dueño)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "3"
+              ]
+            },
+            "description": "Reemplaza los datos de la propuesta. Solo se permite mientras está en estado\nENVIADA; cuando la coordinación empieza a revisarla ya no se puede cambiar.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Plataforma web para la reserva de laboratorios y equipos de la FCCDD\",\n  \"resumen\": \"Aplicación web para reservar laboratorios y equipos por horas, con aprobación del responsable de cada laboratorio y recordatorios por correo.\",\n  \"idTutor\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "id": "741d8bb1-b047-517f-a375-09cbaef63080",
+              "name": "200 OK - corregida",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/3",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    "3"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Plataforma web para la reserva de laboratorios y equipos de la FCCDD\",\n  \"resumen\": \"Aplicación web para reservar laboratorios y equipos por horas, con aprobación del responsable de cada laboratorio y recordatorios por correo.\",\n  \"idTutor\": 10\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": 3,\n  \"titulo\": \"Plataforma web para la reserva de laboratorios y equipos de la FCCDD\",\n  \"estado\": \"ENVIADA\",\n  \"fechaEnvio\": \"2026-11-18\",\n  \"idEstudiante\": 3,\n  \"idTutor\": 10\n}"
+            },
+            {
+              "id": "f1334e40-4df5-535c-b4a8-9ad34b41517b",
+              "name": "400 Bad Request - datosInvalidos",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/3",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    "3"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Plataforma web para la reserva de laboratorios y equipos de la FCCDD\",\n  \"resumen\": \"Aplicación web para reservar laboratorios y equipos por horas, con aprobación del responsable de cada laboratorio y recordatorios por correo.\",\n  \"idTutor\": 10\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Bad Request\",\n  \"status\": 400,\n  \"detail\": \"La petición tiene datos incompletos o con formato incorrecto\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"DATOS_INVALIDOS\",\n  \"fecha\": \"2026-12-05T10:15:00-05:00\",\n  \"errores\": [\n    {\n      \"campo\": \"titulo\",\n      \"mensaje\": \"debe tener entre 10 y 250 caracteres\"\n    },\n    {\n      \"campo\": \"idTutor\",\n      \"mensaje\": \"es obligatorio\"\n    }\n  ]\n}"
+            },
+            {
+              "id": "b092a88c-800e-5e4f-8684-e0866a5ec9de",
+              "name": "401 Unauthorized - sinToken",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/3",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    "3"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Plataforma web para la reserva de laboratorios y equipos de la FCCDD\",\n  \"resumen\": \"Aplicación web para reservar laboratorios y equipos por horas, con aprobación del responsable de cada laboratorio y recordatorios por correo.\",\n  \"idTutor\": 10\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Unauthorized\",\n  \"status\": 401,\n  \"detail\": \"Falta el token de acceso, está vencido o su firma no es válida\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"NO_AUTENTICADO\",\n  \"fecha\": \"2026-12-05T10:15:00-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "id": "c49a0262-4d4a-5986-a70a-a30d1b9d5b44",
+              "name": "403 Forbidden - sinPermiso",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/3",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    "3"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Plataforma web para la reserva de laboratorios y equipos de la FCCDD\",\n  \"resumen\": \"Aplicación web para reservar laboratorios y equipos por horas, con aprobación del responsable de cada laboratorio y recordatorios por correo.\",\n  \"idTutor\": 10\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Forbidden\",\n  \"status\": 403,\n  \"detail\": \"Su rol no permite realizar esta operación\",\n  \"instance\": \"/api/v1/propuestas/1/decision\",\n  \"codigo\": \"SIN_PERMISO\",\n  \"fecha\": \"2026-12-05T10:15:00-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "id": "50435f5e-6542-5825-92f4-26b84f0de1e9",
+              "name": "404 Not Found - noEncontrada",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/3",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    "3"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Plataforma web para la reserva de laboratorios y equipos de la FCCDD\",\n  \"resumen\": \"Aplicación web para reservar laboratorios y equipos por horas, con aprobación del responsable de cada laboratorio y recordatorios por correo.\",\n  \"idTutor\": 10\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Not Found\",\n  \"status\": 404,\n  \"detail\": \"No existe la propuesta 999\",\n  \"instance\": \"/api/v1/propuestas/999\",\n  \"codigo\": \"PROPUESTA_NO_ENCONTRADA\",\n  \"fecha\": \"2026-12-05T10:15:00-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "id": "3275723f-3234-57a7-a465-ed1be418fe0f",
+              "name": "409 Conflict - noEditable",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/3",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    "3"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Plataforma web para la reserva de laboratorios y equipos de la FCCDD\",\n  \"resumen\": \"Aplicación web para reservar laboratorios y equipos por horas, con aprobación del responsable de cada laboratorio y recordatorios por correo.\",\n  \"idTutor\": 10\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Conflict\",\n  \"status\": 409,\n  \"detail\": \"La propuesta 1 está EN_REVISION y ya no se puede corregir\",\n  \"instance\": \"/api/v1/propuestas/1\",\n  \"codigo\": \"PROPUESTA_NO_EDITABLE\",\n  \"fecha\": \"2026-12-05T10:15:00-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "id": "7986a414-11b4-5536-abbf-82b8ff87435b",
+              "name": "500 Internal Server Error - errorInterno",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/3",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    "3"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Plataforma web para la reserva de laboratorios y equipos de la FCCDD\",\n  \"resumen\": \"Aplicación web para reservar laboratorios y equipos por horas, con aprobación del responsable de cada laboratorio y recordatorios por correo.\",\n  \"idTutor\": 10\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Internal Server Error\",\n  \"status\": 500,\n  \"detail\": \"Ocurrió un error inesperado. Intente de nuevo en unos minutos\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"ERROR_INTERNO\",\n  \"fecha\": \"2026-12-05T10:15:00-05:00\",\n  \"errores\": []\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Decisiones",
+      "item": [
+        {
+          "id": "bf0c019d-3768-5d65-8153-df9b11277034",
+          "name": "PUT /api/v1/propuestas/{id}/decision - Aprueba o rechaza una propuesta (solo COORDINADOR)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/1/decision",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "1",
+                "decision"
+              ]
+            },
+            "description": "La decisión es un subrecurso de la propuesta: cada propuesta tiene una sola, por\neso se usa PUT. Al guardarla se publica el evento `propuesta.decidida` en RabbitMQ\n(tabla de salida, ADR-004) para que ms-notificaciones avise al estudiante.\nRechazar exige observaciones.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"APROBADA\",\n  \"observaciones\": \"Tema pertinente. Coordinar el cronograma con el tutor.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "id": "b2b20dc3-b941-535f-8b6d-171b082340e0",
+              "name": "200 OK - aprobada",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/1/decision",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    "1",
+                    "decision"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"decision\": \"APROBADA\",\n  \"observaciones\": \"Tema pertinente. Coordinar el cronograma con el tutor.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": 1,\n  \"titulo\": \"Aplicación móvil para el seguimiento de prácticas preprofesionales\",\n  \"estado\": \"APROBADA\",\n  \"fechaEnvio\": \"2026-11-10\",\n  \"idEstudiante\": 1,\n  \"idTutor\": 10\n}"
+            },
+            {
+              "id": "f61b4c2f-6cb0-5363-96a9-ae19e144e376",
+              "name": "400 Bad Request - datosInvalidos",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/1/decision",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    "1",
+                    "decision"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"decision\": \"APROBADA\",\n  \"observaciones\": \"Tema pertinente. Coordinar el cronograma con el tutor.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Bad Request\",\n  \"status\": 400,\n  \"detail\": \"La petición tiene datos incompletos o con formato incorrecto\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"DATOS_INVALIDOS\",\n  \"fecha\": \"2026-12-05T10:15:00-05:00\",\n  \"errores\": [\n    {\n      \"campo\": \"titulo\",\n      \"mensaje\": \"debe tener entre 10 y 250 caracteres\"\n    },\n    {\n      \"campo\": \"idTutor\",\n      \"mensaje\": \"es obligatorio\"\n    }\n  ]\n}"
+            },
+            {
+              "id": "9b5a157b-60b3-5b78-93f6-451b12c6e24b",
+              "name": "401 Unauthorized - sinToken",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/1/decision",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    "1",
+                    "decision"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"decision\": \"APROBADA\",\n  \"observaciones\": \"Tema pertinente. Coordinar el cronograma con el tutor.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Unauthorized\",\n  \"status\": 401,\n  \"detail\": \"Falta el token de acceso, está vencido o su firma no es válida\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"NO_AUTENTICADO\",\n  \"fecha\": \"2026-12-05T10:15:00-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "id": "1633544a-b6ca-5a7f-a42e-8f3b1d5841a8",
+              "name": "403 Forbidden - sinPermiso",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/1/decision",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    "1",
+                    "decision"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"decision\": \"APROBADA\",\n  \"observaciones\": \"Tema pertinente. Coordinar el cronograma con el tutor.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Forbidden\",\n  \"status\": 403,\n  \"detail\": \"Su rol no permite realizar esta operación\",\n  \"instance\": \"/api/v1/propuestas/1/decision\",\n  \"codigo\": \"SIN_PERMISO\",\n  \"fecha\": \"2026-12-05T10:15:00-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "id": "6b395fef-f112-52d0-8696-ceec90a04d65",
+              "name": "404 Not Found - noEncontrada",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/1/decision",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    "1",
+                    "decision"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"decision\": \"APROBADA\",\n  \"observaciones\": \"Tema pertinente. Coordinar el cronograma con el tutor.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Not Found\",\n  \"status\": 404,\n  \"detail\": \"No existe la propuesta 999\",\n  \"instance\": \"/api/v1/propuestas/999\",\n  \"codigo\": \"PROPUESTA_NO_ENCONTRADA\",\n  \"fecha\": \"2026-12-05T10:15:00-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "id": "3afde952-acb7-58d1-b8e0-87dac832f792",
+              "name": "409 Conflict - yaDecidida",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/1/decision",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    "1",
+                    "decision"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"decision\": \"APROBADA\",\n  \"observaciones\": \"Tema pertinente. Coordinar el cronograma con el tutor.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Conflict\",\n  \"status\": 409,\n  \"detail\": \"La propuesta 2 ya fue APROBADA\",\n  \"instance\": \"/api/v1/propuestas/2/decision\",\n  \"codigo\": \"PROPUESTA_YA_DECIDIDA\",\n  \"fecha\": \"2026-12-05T10:15:00-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "id": "bbed726f-abf9-53e1-9013-51dd69e65413",
+              "name": "500 Internal Server Error - errorInterno",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/1/decision",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    "1",
+                    "decision"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"decision\": \"APROBADA\",\n  \"observaciones\": \"Tema pertinente. Coordinar el cronograma con el tutor.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Internal Server Error\",\n  \"status\": 500,\n  \"detail\": \"Ocurrió un error inesperado. Intente de nuevo en unos minutos\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"ERROR_INTERNO\",\n  \"fecha\": \"2026-12-05T10:15:00-05:00\",\n  \"errores\": []\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
