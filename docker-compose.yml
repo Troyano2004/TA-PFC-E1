@@ -1,0 +1,165 @@
+# SIC-UTEQ: prueba de concepto de la entrega 2.
+# Levanta el API Gateway, ms-usuarios y ms-propuestas, cada uno con su base PostgreSQL,
+# RabbitMQ y el Redis del gateway. Las decisiones están explicadas en ADR-005.
+#
+#   copy .env.example .env      (y llenar los valores)
+#   docker compose up --build
+#
+# Solo el gateway publica un puerto (8080). La consola de RabbitMQ (15672) se abre únicamente
+# en 127.0.0.1 para revisar las colas durante la demostración.
+
+name: sic-uteq
+
+services:
+
+  # ---------- Bases de datos: una por servicio, cada una en su propia red ----------
+  bd-usuarios:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: usuarios
+      POSTGRES_USER: usuarios
+      POSTGRES_PASSWORD: ${USUARIOS_DB_CONTRASENA:?Defina USUARIOS_DB_CONTRASENA en .env}
+    volumes:
+      - datos-usuarios:/var/lib/postgresql/data
+    networks: [red-usuarios]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U usuarios -d usuarios"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  bd-propuestas:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: propuestas
+      POSTGRES_USER: propuestas
+      POSTGRES_PASSWORD: ${PROPUESTAS_DB_CONTRASENA:?Defina PROPUESTAS_DB_CONTRASENA en .env}
+    volumes:
+      - datos-propuestas:/var/lib/postgresql/data
+    networks: [red-propuestas]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U propuestas -d propuestas"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # ---------- Infraestructura compartida ----------
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: sic
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_CONTRASENA:?Defina RABBITMQ_CONTRASENA en .env}
+    ports:
+      - "127.0.0.1:15672:15672"
+    volumes:
+      - datos-rabbitmq:/var/lib/rabbitmq
+    networks: [red-mensajeria]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    networks: [red-gateway]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # ---------- Microservicios ----------
+  ms-usuarios:
+    build: ./src/ms-usuarios
+    environment:
+      USUARIOS_DB_URL: jdbc:postgresql://bd-usuarios:5432/usuarios
+      USUARIOS_DB_USUARIO: usuarios
+      USUARIOS_DB_CONTRASENA: ${USUARIOS_DB_CONTRASENA}
+      JWT_CLAVE_PRIVADA: ${JWT_CLAVE_PRIVADA:-}
+      JWT_MINUTOS_ACCESO: ${JWT_MINUTOS_ACCESO:-60}
+      DEMO_CONTRASENA: ${DEMO_CONTRASENA:-}
+    depends_on:
+      bd-usuarios:
+        condition: service_healthy
+    networks: [red-usuarios, red-servicios]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health/liveness || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 40s
+    restart: unless-stopped
+
+  ms-propuestas:
+    build: ./src/ms-propuestas
+    environment:
+      PROPUESTAS_DB_URL: jdbc:postgresql://bd-propuestas:5432/propuestas
+      PROPUESTAS_DB_USUARIO: propuestas
+      PROPUESTAS_DB_CONTRASENA: ${PROPUESTAS_DB_CONTRASENA}
+      USUARIOS_URL: http://ms-usuarios:8081
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USUARIO: sic
+      RABBITMQ_CONTRASENA: ${RABBITMQ_CONTRASENA}
+    depends_on:
+      bd-propuestas:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      ms-usuarios:
+        condition: service_healthy
+    networks: [red-propuestas, red-servicios, red-mensajeria]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8082/actuator/health/liveness || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 40s
+    restart: unless-stopped
+
+  # ---------- Punto de entrada único ----------
+  api-gateway:
+    build: ./gateway
+    environment:
+      USUARIOS_URL: http://ms-usuarios:8081
+      PROPUESTAS_URL: http://ms-propuestas:8082
+      # Servicios que se construyen en la Semana 7: mientras no existan, su ruta responde 503.
+      DOCUMENTOS_URL: http://ms-documentos:8083
+      EVALUACION_URL: http://ms-evaluacion:8084
+      NOTIFICACIONES_URL: http://ms-notificaciones:8085
+      NOTIFICACIONES_WS_URL: ws://ms-notificaciones:8085
+      LEGADO_URL: http://uteq-export:8090
+      REDIS_HOST: redis
+    ports:
+      - "8080:8080"
+    depends_on:
+      redis:
+        condition: service_healthy
+      ms-usuarios:
+        condition: service_healthy
+      ms-propuestas:
+        condition: service_healthy
+    networks: [red-servicios, red-gateway]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health/liveness || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+networks:
+  red-gateway:      # gateway y Redis
+  red-servicios:    # gateway y microservicios
+  red-mensajeria:   # servicios que publican o consumen eventos y RabbitMQ
+  red-usuarios:     # solo ms-usuarios y su base
+  red-propuestas:   # solo ms-propuestas y su base
+
+volumes:
+  datos-usuarios:
+  datos-propuestas:
+  datos-rabbitmq:
