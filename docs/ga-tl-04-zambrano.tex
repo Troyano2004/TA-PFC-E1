@@ -1,0 +1,54 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.15cm]{geometry}
+\usepackage{tabularx,booktabs,array}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\renewcommand{\arraystretch}{1.16}
+\newcommand{\tema}[1]{\par\vspace{4pt}{\large\bfseries #1}\par}
+\begin{document}
+\thispagestyle{empty}
+{\small Universidad Técnica Estatal de Quevedo \hfill Aplicaciones Distribuidas · 7.º B}\par
+\rule{\linewidth}{0.5pt}
+{\LARGE\bfseries Del tema al dictamen de la comisión}\par
+{\large Contrato REST del microservicio de propuestas de SIC-UTEQ}\par
+GA-TL-04 · Zambrano Triviño Leonel Leonidas · Grupo BMRZ · 5 de diciembre de 2026
+
+\tema{Qué representa el contrato}
+En el ejemplo, una estudiante propone registrar los préstamos de equipos de laboratorio. Primero presenta el tema ante la comisión. Una vez aprobado, registra los datos del anteproyecto y elige un tutor. La comisión puede devolverle una observación concreta, como precisar los equipos incluidos en el piloto. El ADR-003 asigna al servicio \texttt{ms-propuestas} tanto el tema como la decisión.
+
+\tema{Operaciones y requisitos que atienden}
+Las rutas de la tabla se leen después de \texttt{/api/v1/propuestas}. Un guion indica que la operación usa esa ruta base completa.
+
+{\small\begin{tabularx}{\linewidth}{@{}l l X l@{}}
+\toprule
+Método & Sufijo & Acción en el proyecto & Requisito / historia\\
+\midrule
+POST & \texttt{/temas} & Presentar el tema del estudiante. & RF-11 / HU-12\\
+GET & \texttt{/temas} & Consultar la bandeja paginada de temas. & RF-11 / HU-12\\
+PUT & \texttt{/temas/\{id\}/decision} & Resolver el tema antes del anteproyecto. & RF-11 / HU-12\\
+POST & --- & Registrar título, resumen y tutor. & RF-01 / HU-01\\
+GET & --- & Revisar la bandeja de propuestas. & RF-02 / HU-02\\
+GET & \texttt{/\{id\}} & Abrir la ficha que examina la comisión. & RF-02 / HU-02\\
+PUT & \texttt{/\{id\}/decision} & Aprobar o rechazar con observaciones. & RF-02 / HU-02\\
+\bottomrule
+\end{tabularx}}
+
+\tema{Decisiones de diseño}
+\textbf{Recursos y acceso.} \texttt{temas} y \texttt{propuestas} son colecciones. La decisión es un único recurso por expediente, de ahí el singular y el uso de PUT. Todas las rutas piden un JWT Bearer. La identidad de quien registra se obtiene del token. Los listados aceptan \texttt{pagina} desde 1 y \texttt{tamano} entre 1 y 100.
+
+\textbf{Respuestas y errores.} GET y PUT devuelven 200 al tener éxito. POST devuelve 201 y la cabecera \texttt{Location}. Una bandeja sin resultados devuelve 200 con una lista vacía. Un dato inválido produce 400, un token vencido 401, un rol sin permiso 403 y un recurso inexistente 404. Intentar decidir dos veces produce 409. Un fallo interno produce 500. Los errores usan \texttt{application/problem+json}. El cliente puede mostrar \texttt{detail} y distinguir las causas por \texttt{codigo}.
+
+\textbf{Alcance.} El controlador del prototipo incluye las cuatro operaciones de propuestas. El contrato del equipo reserva para la siguiente etapa las tres operaciones de temas, la carga del PDF y la comprobación del tema aprobado. Los ejemplos de Postman son datos simulados del contrato.
+
+\tema{Aporte individual y uso de IA}
+{\small\begin{tabularx}{\linewidth}{@{}l X@{}}\toprule
+Integrante & Parte que entrega en este taller individual\\\midrule
+Leonel Zambrano Triviño & Contrato de propuestas, ejemplos de solicitud y respuesta, colección y entorno de Postman, y relación de operaciones con requisitos.\\\bottomrule
+\end{tabularx}}
+
+Usé ChatGPT (Codex) como apoyo para adaptar el contrato grupal, preparar los ejemplos y los archivos de Postman, contrastar las rutas con el controlador y redactar este informe.
+\end{document}
