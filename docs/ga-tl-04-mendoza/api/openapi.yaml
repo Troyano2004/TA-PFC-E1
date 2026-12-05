@@ -1,0 +1,788 @@
+openapi: 3.0.3
+info:
+  title: SIC-UTEQ - API de ms-propuestas
+  version: 1.0.0
+  description: |
+    Contrato del microservicio **ms-propuestas** del sistema SIC-UTEQ (gestión de la
+    Unidad de Integración Curricular de la UTEQ). Es el servicio del proceso central del
+    negocio: el estudiante registra su propuesta de titulación, la corrige mientras no ha
+    sido revisada y la coordinación de carrera la aprueba o la rechaza (HU-01 y HU-02).
+
+    Reglas comunes a todas las rutas:
+    - Todas exigen un JWT RS256 emitido por ms-usuarios en `Authorization: Bearer <token>`.
+      Sin token, o con un token vencido o mal firmado, la respuesta es 401 (RNF-08).
+    - El rol (`ESTUDIANTE`, `DOCENTE` o `COORDINADOR`) y el id del usuario salen del token,
+      nunca del cuerpo de la petición.
+    - Los listados están paginados: `pagina` empieza en 1 y `tamano` va de 1 a 100.
+    - Todos los errores usan el mismo formato, el esquema `Problema` (RFC 9457,
+      `application/problem+json`), con un `codigo` estable que la aplicación web reconoce
+      sin leer el texto.
+
+    Taller GA-TL-04 de Aplicaciones Distribuidas (UTEQ, séptimo B), autor:
+    Mendoza Villarroel Elian Jossue.
+  contact:
+    name: Mendoza Villarroel Elian Jossue
+    url: https://github.com/Troyano2004/TA-PFC-E1
+servers:
+  - url: http://localhost:8080
+    description: API Gateway en Docker Compose (entrada única del sistema)
+  - url: http://localhost:8082
+    description: ms-propuestas directo, solo para pruebas locales
+tags:
+  - name: Propuestas
+    description: Registro, consulta y corrección de propuestas de titulación
+  - name: Decisiones
+    description: Aprobación o rechazo de una propuesta por la coordinación
+security:
+  - bearerJwt: []
+
+paths:
+  /api/v1/propuestas:
+    get:
+      tags: [Propuestas]
+      operationId: listarPropuestas
+      summary: Lista las propuestas visibles para quien consulta
+      description: |
+        El estudiante ve solo las suyas, el docente las que dirige como tutor y el
+        coordinador todas. Se ordenan de la más reciente a la más antigua.
+      parameters:
+        - $ref: '#/components/parameters/Estado'
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/Tamano'
+      responses:
+        '200':
+          description: Página de propuestas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaPropuestas'
+              examples:
+                coordinador:
+                  summary: Primera página que ve la coordinadora
+                  value:
+                    contenido:
+                      - id: 3
+                        titulo: Plataforma web para la reserva de laboratorios de la facultad
+                        estado: ENVIADA
+                        fechaEnvio: '2026-11-18'
+                        idEstudiante: 3
+                        idTutor: 10
+                      - id: 1
+                        titulo: Aplicación móvil para el seguimiento de prácticas preprofesionales
+                        estado: EN_REVISION
+                        fechaEnvio: '2026-11-10'
+                        idEstudiante: 1
+                        idTutor: 10
+                    pagina: 1
+                    tamano: 2
+                    totalElementos: 3
+                    totalPaginas: 2
+        '400':
+          $ref: '#/components/responses/ParametroInvalido'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/PaginaNoExiste'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+    post:
+      tags: [Propuestas]
+      operationId: registrarPropuesta
+      summary: Registra una propuesta de titulación (solo ESTUDIANTE)
+      description: |
+        El estudiante se toma del token. Un estudiante no puede tener dos propuestas
+        activas (ENVIADA, EN_REVISION o APROBADA). El tutor debe existir en ms-usuarios
+        y tener el rol DOCENTE.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NuevaPropuesta'
+            examples:
+              nueva:
+                summary: Propuesta de un estudiante de Software
+                value:
+                  titulo: Sistema de control de asistencia con reconocimiento facial para la UTEQ
+                  resumen: Aplicación web que registra la asistencia de los estudiantes a clases mediante reconocimiento facial y genera reportes para los docentes.
+                  idTutor: 11
+      responses:
+        '201':
+          description: Propuesta registrada en estado ENVIADA
+          headers:
+            Location:
+              description: Ruta de la propuesta creada
+              schema:
+                type: string
+                example: /api/v1/propuestas/101
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropuestaResumen'
+              examples:
+                creada:
+                  value:
+                    id: 101
+                    titulo: Sistema de control de asistencia con reconocimiento facial para la UTEQ
+                    estado: ENVIADA
+                    fechaEnvio: '2026-12-05'
+                    idEstudiante: 4
+                    idTutor: 11
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          description: El tutor indicado no existe en ms-usuarios
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              examples:
+                tutorNoEncontrado:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: No existe el usuario 999
+                    instance: /api/v1/propuestas
+                    codigo: TUTOR_NO_ENCONTRADO
+                    fecha: '2026-12-05T10:15:00-05:00'
+                    errores: []
+        '409':
+          description: El estudiante ya tiene una propuesta activa
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              examples:
+                propuestaExistente:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: Ya tiene una propuesta enviada, en revisión o aprobada
+                    instance: /api/v1/propuestas
+                    codigo: PROPUESTA_EXISTENTE
+                    fecha: '2026-12-05T10:15:00-05:00'
+                    errores: []
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '503':
+          $ref: '#/components/responses/UsuariosNoDisponible'
+
+  /api/v1/propuestas/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdPropuesta'
+    get:
+      tags: [Propuestas]
+      operationId: obtenerPropuesta
+      summary: Devuelve el detalle de una propuesta por su id
+      description: |
+        Incluye el nombre y el correo del estudiante y del tutor, que se piden a
+        ms-usuarios. Si ms-usuarios no responde, se usan los datos de la caché
+        (`datosUsuarioDesde: cache`, con hasta 10 minutos de atraso).
+      responses:
+        '200':
+          description: Detalle de la propuesta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropuestaDetalle'
+              examples:
+                aprobada:
+                  value:
+                    id: 2
+                    titulo: Sistema de alerta temprana de deserción estudiantil con aprendizaje automático
+                    resumen: Modelo de clasificación con datos académicos para avisar a la coordinación de estudiantes en riesgo.
+                    estado: APROBADA
+                    fechaEnvio: '2026-10-28'
+                    estudiante:
+                      id: 2
+                      nombres: María José Cedeño Alvarado
+                      correo: mcedenoa@uteq.edu.ec
+                      rol: ESTUDIANTE
+                    tutor:
+                      id: 11
+                      nombres: Carlos Andrés Vera Zambrano
+                      correo: cvera@uteq.edu.ec
+                      rol: DOCENTE
+                    observaciones: Tema pertinente para la línea de investigación de analítica de datos.
+                    fechaDecision: '2026-11-04T16:20:00-05:00'
+                    datosUsuarioDesde: ms-usuarios
+        '400':
+          $ref: '#/components/responses/IdInvalido'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/PropuestaNoEncontrada'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+    put:
+      tags: [Propuestas]
+      operationId: corregirPropuesta
+      summary: Corrige el título, el resumen o el tutor (solo el ESTUDIANTE dueño)
+      description: |
+        Reemplaza los datos de la propuesta. Solo se permite mientras está en estado
+        ENVIADA; cuando la coordinación empieza a revisarla ya no se puede cambiar.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NuevaPropuesta'
+            examples:
+              correccion:
+                summary: El estudiante precisa el título
+                value:
+                  titulo: Plataforma web para la reserva de laboratorios y equipos de la FCCDD
+                  resumen: Aplicación web para reservar laboratorios y equipos por horas, con aprobación del responsable de cada laboratorio y recordatorios por correo.
+                  idTutor: 10
+      responses:
+        '200':
+          description: Propuesta corregida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropuestaResumen'
+              examples:
+                corregida:
+                  value:
+                    id: 3
+                    titulo: Plataforma web para la reserva de laboratorios y equipos de la FCCDD
+                    estado: ENVIADA
+                    fechaEnvio: '2026-11-18'
+                    idEstudiante: 3
+                    idTutor: 10
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/PropuestaNoEncontrada'
+        '409':
+          description: La propuesta ya no está en estado ENVIADA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              examples:
+                noEditable:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: La propuesta 1 está EN_REVISION y ya no se puede corregir
+                    instance: /api/v1/propuestas/1
+                    codigo: PROPUESTA_NO_EDITABLE
+                    fecha: '2026-12-05T10:15:00-05:00'
+                    errores: []
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+  /api/v1/propuestas/{id}/decision:
+    parameters:
+      - $ref: '#/components/parameters/IdPropuesta'
+    put:
+      tags: [Decisiones]
+      operationId: decidirPropuesta
+      summary: Aprueba o rechaza una propuesta (solo COORDINADOR)
+      description: |
+        La decisión es un subrecurso de la propuesta: cada propuesta tiene una sola, por
+        eso se usa PUT. Al guardarla se publica el evento `propuesta.decidida` en RabbitMQ
+        (tabla de salida, ADR-004) para que ms-notificaciones avise al estudiante.
+        Rechazar exige observaciones.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PeticionDecision'
+            examples:
+              aprobar:
+                summary: La coordinación aprueba
+                value:
+                  decision: APROBADA
+                  observaciones: Tema pertinente. Coordinar el cronograma con el tutor.
+              rechazar:
+                summary: La coordinación rechaza
+                value:
+                  decision: RECHAZADA
+                  observaciones: El alcance es muy amplio para un semestre; delimitarlo a un solo laboratorio.
+      responses:
+        '200':
+          description: Decisión registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropuestaResumen'
+              examples:
+                aprobada:
+                  value:
+                    id: 1
+                    titulo: Aplicación móvil para el seguimiento de prácticas preprofesionales
+                    estado: APROBADA
+                    fechaEnvio: '2026-11-10'
+                    idEstudiante: 1
+                    idTutor: 10
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/PropuestaNoEncontrada'
+        '409':
+          description: La propuesta ya tiene una decisión
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              examples:
+                yaDecidida:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: La propuesta 2 ya fue APROBADA
+                    instance: /api/v1/propuestas/2/decision
+                    codigo: PROPUESTA_YA_DECIDIDA
+                    fecha: '2026-12-05T10:15:00-05:00'
+                    errores: []
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+components:
+  securitySchemes:
+    bearerJwt:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Token de acceso RS256 que entrega ms-usuarios en POST /api/v1/auth/login.
+        Dura como máximo 60 minutos. Lleva el id del usuario en `sub` y su rol en `rol`.
+
+  parameters:
+    IdPropuesta:
+      name: id
+      in: path
+      required: true
+      description: Identificador de la propuesta
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+        example: 1
+    Estado:
+      name: estado
+      in: query
+      required: false
+      description: Filtra por estado; sin él se devuelven todos
+      schema:
+        $ref: '#/components/schemas/EstadoPropuesta'
+    Pagina:
+      name: pagina
+      in: query
+      required: false
+      description: Número de página, empieza en 1
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        default: 1
+        example: 1
+    Tamano:
+      name: tamano
+      in: query
+      required: false
+      description: Cantidad de elementos por página
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 20
+        example: 20
+
+  schemas:
+    EstadoPropuesta:
+      type: string
+      enum: [ENVIADA, EN_REVISION, APROBADA, RECHAZADA]
+      example: ENVIADA
+
+    NuevaPropuesta:
+      type: object
+      description: Datos que envía el estudiante al registrar o corregir su propuesta
+      required: [titulo, resumen, idTutor]
+      additionalProperties: false
+      properties:
+        titulo:
+          type: string
+          minLength: 10
+          maxLength: 250
+          example: Sistema de control de asistencia con reconocimiento facial para la UTEQ
+        resumen:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          example: Aplicación web que registra la asistencia de los estudiantes a clases mediante reconocimiento facial.
+        idTutor:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Id en ms-usuarios del docente propuesto como tutor
+          example: 11
+
+    PeticionDecision:
+      type: object
+      required: [decision]
+      additionalProperties: false
+      properties:
+        decision:
+          type: string
+          enum: [APROBADA, RECHAZADA]
+          example: APROBADA
+        observaciones:
+          type: string
+          maxLength: 1000
+          description: Obligatorias cuando la decisión es RECHAZADA
+          example: Tema pertinente. Coordinar el cronograma con el tutor.
+
+    PropuestaResumen:
+      type: object
+      description: Elemento de los listados y respuesta de las escrituras
+      required: [id, titulo, estado, fechaEnvio, idEstudiante, idTutor]
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        titulo:
+          type: string
+          example: Aplicación móvil para el seguimiento de prácticas preprofesionales
+        estado:
+          $ref: '#/components/schemas/EstadoPropuesta'
+        fechaEnvio:
+          type: string
+          format: date
+          example: '2026-11-10'
+        idEstudiante:
+          type: integer
+          format: int64
+          example: 1
+        idTutor:
+          type: integer
+          format: int64
+          example: 10
+
+    Usuario:
+      type: object
+      description: Datos públicos de un usuario, tomados de ms-usuarios
+      required: [id, nombres, correo, rol]
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 11
+        nombres:
+          type: string
+          example: Carlos Andrés Vera Zambrano
+        correo:
+          type: string
+          format: email
+          example: cvera@uteq.edu.ec
+        rol:
+          type: string
+          enum: [ESTUDIANTE, DOCENTE, COORDINADOR]
+          example: DOCENTE
+
+    PropuestaDetalle:
+      type: object
+      required: [id, titulo, resumen, estado, fechaEnvio, datosUsuarioDesde]
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 2
+        titulo:
+          type: string
+          example: Sistema de alerta temprana de deserción estudiantil con aprendizaje automático
+        resumen:
+          type: string
+          example: Modelo de clasificación con datos académicos para avisar a la coordinación de estudiantes en riesgo.
+        estado:
+          $ref: '#/components/schemas/EstadoPropuesta'
+        fechaEnvio:
+          type: string
+          format: date
+          example: '2026-10-28'
+        estudiante:
+          allOf:
+            - $ref: '#/components/schemas/Usuario'
+          nullable: true
+        tutor:
+          allOf:
+            - $ref: '#/components/schemas/Usuario'
+          nullable: true
+        observaciones:
+          type: string
+          nullable: true
+          example: Tema pertinente para la línea de investigación de analítica de datos.
+        fechaDecision:
+          type: string
+          format: date-time
+          nullable: true
+          example: '2026-11-04T16:20:00-05:00'
+        datosUsuarioDesde:
+          type: string
+          enum: [ms-usuarios, cache]
+          description: De dónde salieron los datos del estudiante y del tutor
+          example: ms-usuarios
+
+    PaginaPropuestas:
+      type: object
+      required: [contenido, pagina, tamano, totalElementos, totalPaginas]
+      properties:
+        contenido:
+          type: array
+          items:
+            $ref: '#/components/schemas/PropuestaResumen'
+        pagina:
+          type: integer
+          format: int32
+          minimum: 1
+          example: 1
+        tamano:
+          type: integer
+          format: int32
+          example: 20
+        totalElementos:
+          type: integer
+          format: int64
+          example: 3
+        totalPaginas:
+          type: integer
+          format: int32
+          example: 1
+
+    ErrorCampo:
+      type: object
+      required: [campo, mensaje]
+      properties:
+        campo:
+          type: string
+          example: titulo
+        mensaje:
+          type: string
+          example: debe tener entre 10 y 250 caracteres
+
+    Problema:
+      type: object
+      description: |
+        Formato único de error de SIC-UTEQ, igual en todos los endpoints (RFC 9457,
+        application/problem+json) con tres campos propios: codigo, fecha y errores.
+      required: [type, title, status, detail, instance, codigo, fecha, errores]
+      properties:
+        type:
+          type: string
+          example: about:blank
+        title:
+          type: string
+          description: Frase estándar del código HTTP
+          example: Bad Request
+        status:
+          type: integer
+          format: int32
+          example: 400
+        detail:
+          type: string
+          description: Explicación para la persona usuaria
+          example: La petición tiene datos incompletos o con formato incorrecto
+        instance:
+          type: string
+          description: Ruta que produjo el error
+          example: /api/v1/propuestas
+        codigo:
+          type: string
+          description: Código estable que la aplicación web reconoce sin leer el texto
+          example: DATOS_INVALIDOS
+        fecha:
+          type: string
+          format: date-time
+          example: '2026-12-05T10:15:00-05:00'
+        errores:
+          type: array
+          description: Un elemento por campo inválido; vacío en los demás errores
+          items:
+            $ref: '#/components/schemas/ErrorCampo'
+
+  responses:
+    DatosInvalidos:
+      description: El cuerpo tiene campos vacíos, demasiado largos o con formato incorrecto
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          examples:
+            datosInvalidos:
+              value:
+                type: about:blank
+                title: Bad Request
+                status: 400
+                detail: La petición tiene datos incompletos o con formato incorrecto
+                instance: /api/v1/propuestas
+                codigo: DATOS_INVALIDOS
+                fecha: '2026-12-05T10:15:00-05:00'
+                errores:
+                  - campo: titulo
+                    mensaje: debe tener entre 10 y 250 caracteres
+                  - campo: idTutor
+                    mensaje: es obligatorio
+    ParametroInvalido:
+      description: pagina o tamano fuera de rango, o estado desconocido
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          examples:
+            parametroInvalido:
+              value:
+                type: about:blank
+                title: Bad Request
+                status: 400
+                detail: pagina debe ser 1 o más y tamano debe estar entre 1 y 100
+                instance: /api/v1/propuestas
+                codigo: PARAMETRO_INVALIDO
+                fecha: '2026-12-05T10:15:00-05:00'
+                errores: []
+    IdInvalido:
+      description: El id de la ruta no es un número entero positivo
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          examples:
+            idInvalido:
+              value:
+                type: about:blank
+                title: Bad Request
+                status: 400
+                detail: 'No se pudo leer la petición: revise el JSON y los parámetros'
+                instance: /api/v1/propuestas/abc
+                codigo: DATOS_INVALIDOS
+                fecha: '2026-12-05T10:15:00-05:00'
+                errores: []
+    NoAutenticado:
+      description: Falta el token, está vencido o su firma no es válida
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+            example: Bearer
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          examples:
+            sinToken:
+              value:
+                type: about:blank
+                title: Unauthorized
+                status: 401
+                detail: Falta el token de acceso, está vencido o su firma no es válida
+                instance: /api/v1/propuestas
+                codigo: NO_AUTENTICADO
+                fecha: '2026-12-05T10:15:00-05:00'
+                errores: []
+    SinPermiso:
+      description: El rol del token no permite la operación o la propuesta no es suya
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          examples:
+            sinPermiso:
+              value:
+                type: about:blank
+                title: Forbidden
+                status: 403
+                detail: Su rol no permite realizar esta operación
+                instance: /api/v1/propuestas/1/decision
+                codigo: SIN_PERMISO
+                fecha: '2026-12-05T10:15:00-05:00'
+                errores: []
+    PropuestaNoEncontrada:
+      description: No existe una propuesta con ese id
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          examples:
+            noEncontrada:
+              value:
+                type: about:blank
+                title: Not Found
+                status: 404
+                detail: No existe la propuesta 999
+                instance: /api/v1/propuestas/999
+                codigo: PROPUESTA_NO_ENCONTRADA
+                fecha: '2026-12-05T10:15:00-05:00'
+                errores: []
+    PaginaNoExiste:
+      description: La página pedida es mayor que el total de páginas
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          examples:
+            paginaNoExiste:
+              value:
+                type: about:blank
+                title: Not Found
+                status: 404
+                detail: La página 5 no existe; hay 1 página
+                instance: /api/v1/propuestas
+                codigo: PAGINA_NO_EXISTE
+                fecha: '2026-12-05T10:15:00-05:00'
+                errores: []
+    UsuariosNoDisponible:
+      description: ms-usuarios no respondió a tiempo y no hay datos en caché
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          examples:
+            usuariosCaido:
+              value:
+                type: about:blank
+                title: Service Unavailable
+                status: 503
+                detail: Los datos de usuarios no están disponibles en este momento. Intente de nuevo en unos minutos
+                instance: /api/v1/propuestas
+                codigo: SERVICIO_NO_DISPONIBLE
+                fecha: '2026-12-05T10:15:00-05:00'
+                errores: []
+    ErrorInterno:
+      description: Error inesperado del servidor
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          examples:
+            errorInterno:
+              value:
+                type: about:blank
+                title: Internal Server Error
+                status: 500
+                detail: Ocurrió un error inesperado. Intente de nuevo en unos minutos
+                instance: /api/v1/propuestas
+                codigo: ERROR_INTERNO
+                fecha: '2026-12-05T10:15:00-05:00'
+                errores: []
