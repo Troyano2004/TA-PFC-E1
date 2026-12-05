@@ -1,0 +1,76 @@
+\section{Contrato del API REST}\label{sec:contrato}
+
+El contrato completo está en \path{api/openapi.yaml}, en OpenAPI~3.0.3. Tiene 24 rutas y 28 operaciones de los cinco servicios. Para cada operación se indican los códigos de respuesta y las condiciones de acceso. Los parámetros y el cuerpo de la solicitud se describen cuando corresponden. Dos extensiones propias ayudan a leerlo: \texttt{x-estado} dice si la operación ya responde en la prueba de concepto (\texttt{implementado}, 9 operaciones) o se construye en la Semana 7 (\texttt{diseñado}), y \texttt{x-historias} lista las historias que atiende.
+
+\subsection{Validación}
+
+La estructura de \path{api/openapi.yaml} se comprobó contra el esquema de OpenAPI~3.0. También se revisaron las referencias internas y el recuento de rutas y operaciones. La evidencia gráfica del contrato grupal corresponde a la figura~\ref{fig:cap-openapi} de la sección~\ref{sec:poc}.
+
+\subsection{Reglas de diseño}
+
+\paragraph{Nombres de los recursos.} Los recursos son sustantivos en plural y en español, sin verbos: \path{/propuestas}, \path{/documentos}, \path{/sustentaciones}, \path{/actas}. Un recurso que solo existe dentro de otro va debajo de él, como \path{/sustentaciones/{id}/calificaciones}. Las acciones que cambian un estado se modelan como un sub-recurso con un valor único, y no como un verbo: la decisión de la comisión es \path{PUT /propuestas/{id}/decision} y la revisión del director es \path{PUT /documentos/{id}/revision}. La primera decisión queda registrada. Si se vuelve a intentar decidir una propuesta cerrada, el servicio conserva la decisión inicial y responde 409.
+
+\paragraph{Versionado.} La versión mayor va en la ruta, \path{/api/v1}. Dentro de una versión solo se permiten cambios compatibles hacia atrás: agregar un campo opcional o un endpoint nuevo. Quitar o renombrar un campo obliga a abrir \path{/api/v2} y mantener las dos mientras la aplicación web se actualiza. Los clientes entre servicios ignoran los campos que no conocen (riesgo R-06), como ya hacía \texttt{UsuarioDto} en E1.
+
+\paragraph{Paginación.} Todos los listados reciben \texttt{pagina}, que empieza en 1, y \texttt{tamano}, de 20 por defecto y 100 como máximo. Devuelven siempre el mismo sobre: \texttt{contenido}, \texttt{pagina}, \texttt{tamano}, \texttt{totalElementos} y \texttt{totalPaginas}. Un \texttt{tamano} fuera de rango responde 400. Elegimos páginas numeradas y no cursores porque los listados son cortos (decenas de propuestas por periodo) y la coordinación necesita saltar a una página concreta.
+
+\paragraph{Formato único de errores.} Los errores que llevan un cuerpo usan \texttt{application/problem+json}, el formato de \emph{Problem Details} del RFC~9457~\cite{rfc9457}. Los cinco campos del estándar (\texttt{type}, \texttt{title}, \texttt{status}, \texttt{detail} e \texttt{instance}) se completan con tres propios: \texttt{codigo}, que la aplicación web reconoce sin leer el texto (por ejemplo \texttt{PROPUESTA\_NO\_ENCONTRADA}); \texttt{fecha}; y \texttt{errores}, con un elemento por cada campo inválido. El esquema se llama \texttt{Problema} en el contrato. La única respuesta sin cuerpo es el 429 del limitador, que devuelve el cupo en las cabeceras \texttt{X-RateLimit-*}.
+
+\paragraph{Códigos de estado.} Las creaciones responden 201. Por ejemplo, al registrar una propuesta se devuelve su ruta en la cabecera \texttt{Location}. GET y PUT responden 200. 400 es un dato inválido, 401 falta o vence el JWT, 403 el rol no alcanza, 404 no existe, 409 el estado actual no permite la operación (decidir dos veces, generar un acta con una nota pendiente), 413 el documento supera el tamaño permitido, 429 se superó el límite de solicitudes y 503 el servicio no está disponible.
+
+\subsection{Endpoints representativos}
+
+Los tres que siguen ya responden en la prueba de concepto a través del gateway.
+
+\paragraph{Iniciar sesión.} \path{POST /api/v1/auth/login}, público.
+
+\begin{lstlisting}[language=json]
+// Solicitud
+{"correo": "acedeno@uteq.example", "contrasena": "********"}
+
+// 200
+{"tokenAcceso": "eyJraWQiOiJzaWMt...", "tipo": "Bearer", "expiraEnSegundos": 3600,
+ "tokenRenovacion": "q4H9sV0pZtB2mXc7Lw1eR8yKj3NfUa6TgD5oPiS0bEw",
+ "usuario": {"id": 1, "nombres": "Andrea Paola Cedeño Mora",
+             "correo": "acedeno@uteq.example", "rol": "ESTUDIANTE"}}
+
+// 401
+{"type": "about:blank", "title": "Unauthorized", "status": 401,
+ "detail": "El correo o la contraseña no son correctos", "instance": "/api/v1/auth/login",
+ "codigo": "CREDENCIALES_INVALIDAS", "fecha": "2026-12-04T10:15:00-05:00", "errores": []}
+\end{lstlisting}
+
+Errores: 400 si falta un campo, 401 si las credenciales no coinciden (el mismo mensaje si el correo no existe, para no revelar qué correos hay), 429 y 503.
+
+\paragraph{Consultar una propuesta.} \path{GET /api/v1/propuestas/{id}}, con JWT. Es la respuesta combinada: la propuesta sale de ms-propuestas y el estudiante y el tutor, de ms-usuarios.
+
+\begin{lstlisting}[language=json]
+// 200
+{"id": 1, "titulo": "Aplicación móvil para el seguimiento de prácticas preprofesionales",
+ "resumen": "Aplicación Android para que el estudiante registre sus horas...",
+ "estado": "EN_REVISION", "fechaEnvio": "2026-11-10",
+ "estudiante": {"id": 1, "nombres": "Andrea Paola Cedeño Mora", "correo": "acedeno@uteq.example", "rol": "ESTUDIANTE"},
+ "tutor": {"id": 10, "nombres": "Carlos Alberto Ruiz León", "correo": "cruiz@uteq.example", "rol": "DOCENTE"},
+ "observaciones": null, "fechaDecision": null, "datosUsuarioDesde": "ms-usuarios"}
+\end{lstlisting}
+
+Errores: 400 si el id no es un número, 401 sin JWT, 403 si un estudiante pide la propuesta de otro o un docente una que no dirige, 404 si no existe, 503 si ms-usuarios no responde y no hay copia en caché.
+
+\paragraph{Registrar la decisión de la comisión.} \path{PUT /api/v1/propuestas/{id}/decision}, solo rol \texttt{COORDINADOR}.
+
+\begin{lstlisting}[language=json]
+// Solicitud
+{"decision": "RECHAZADA", "observaciones": "El alcance no corresponde a un trabajo de titulación"}
+
+// 200
+{"id": 3, "titulo": "Plataforma web para la reserva de laboratorios de la facultad",
+ "estado": "RECHAZADA", "fechaEnvio": "2026-11-18", "idEstudiante": 3, "idTutor": 10}
+
+// 400 (rechazo sin observaciones)
+{"type": "about:blank", "title": "Bad Request", "status": 400,
+ "detail": "Para rechazar una propuesta hay que registrar las observaciones",
+ "instance": "/api/v1/propuestas/3/decision", "codigo": "OBSERVACIONES_OBLIGATORIAS",
+ "fecha": "2026-12-04T10:15:00-05:00", "errores": []}
+\end{lstlisting}
+
+Errores: 400, 401, 403 si el rol no es coordinador, 404, 409 si la propuesta ya fue decidida u otra persona la modificó al mismo tiempo (bloqueo optimista), 429 y 503. Al guardar, el evento \texttt{propuesta.decidida} queda en la tabla de salida (sección~\ref{sec:asincronica}).
