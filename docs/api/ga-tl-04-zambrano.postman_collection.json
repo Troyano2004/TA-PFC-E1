@@ -1,0 +1,2669 @@
+{
+  "info": {
+    "name": "SIC-UTEQ | Del tema a la decisión",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Importe el entorno, seleccione SIC-UTEQ local y complete token con un JWT del rol que corresponda. Los ejemplos guardados ilustran el contrato."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Registrar el tema del estudiante",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json, application/problem+json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/propuestas/temas",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "propuestas",
+            "temas"
+          ]
+        },
+        "description": "El estudiante presenta su tema dentro del periodo habilitado. Su identidad se toma del JWT.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tema\": \"Seguimiento de préstamos de equipos en los laboratorios de la UTEQ\",\n  \"periodo\": \"2026-2027\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [
+        {
+          "name": "201 · Tema registrado",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/temas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "temas"
+              ]
+            },
+            "description": "El estudiante presenta su tema dentro del periodo habilitado. Su identidad se toma del JWT.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tema\": \"Seguimiento de préstamos de equipos en los laboratorios de la UTEQ\",\n  \"periodo\": \"2026-2027\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Created",
+          "code": 201,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Location",
+              "value": "/api/v1/propuestas/temas/26"
+            }
+          ],
+          "body": "{\n  \"id\": 26,\n  \"tema\": \"Seguimiento de préstamos de equipos en los laboratorios de la UTEQ\",\n  \"estado\": \"PENDIENTE\",\n  \"idEstudiante\": 31,\n  \"periodo\": \"2026-2027\",\n  \"observaciones\": null,\n  \"fechaRegistro\": \"2026-12-01T09:15:00-05:00\"\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "400 · Faltan datos o tienen un formato incorrecto",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/temas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "temas"
+              ]
+            },
+            "description": "El estudiante presenta su tema dentro del periodo habilitado. Su identidad se toma del JWT.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Bad Request\",\n  \"status\": 400,\n  \"detail\": \"La solicitud contiene un valor no válido.\",\n  \"instance\": \"/api/v1/propuestas/temas\",\n  \"codigo\": \"DATOS_INVALIDOS\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "401 · Falta el JWT, está vencido o su firma no es válida. Lo responde el gateway antes de llegar al servicio",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/temas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "temas"
+              ]
+            },
+            "description": "El estudiante presenta su tema dentro del periodo habilitado. Su identidad se toma del JWT.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tema\": \"Seguimiento de préstamos de equipos en los laboratorios de la UTEQ\",\n  \"periodo\": \"2026-2027\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Unauthorized\",\n  \"status\": 401,\n  \"detail\": \"El token de acceso falta o ha caducado.\",\n  \"instance\": \"/api/v1/propuestas/temas\",\n  \"codigo\": \"NO_AUTENTICADO\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "403 · El JWT es válido, pero el rol o el usuario no puede hacer esta operación (RNF-08)",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/temas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "temas"
+              ]
+            },
+            "description": "El estudiante presenta su tema dentro del periodo habilitado. Su identidad se toma del JWT.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tema\": \"Seguimiento de préstamos de equipos en los laboratorios de la UTEQ\",\n  \"periodo\": \"2026-2027\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Forbidden",
+          "code": 403,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Forbidden\",\n  \"status\": 403,\n  \"detail\": \"El rol autenticado no puede realizar esta operación.\",\n  \"instance\": \"/api/v1/propuestas/temas\",\n  \"codigo\": \"SIN_PERMISO\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "404 · La ruta solicitada no existe en el gateway.",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/temas-desconocida",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "temas-desconocida"
+              ]
+            },
+            "description": "El estudiante presenta su tema dentro del periodo habilitado. Su identidad se toma del JWT.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tema\": \"Seguimiento de préstamos de equipos en los laboratorios de la UTEQ\",\n  \"periodo\": \"2026-2027\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Not Found",
+          "code": 404,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Not Found\",\n  \"status\": 404,\n  \"detail\": \"No existe la ruta solicitada en el gateway.\",\n  \"instance\": \"/api/v1/propuestas/temas-desconocida\",\n  \"codigo\": \"RUTA_NO_ENCONTRADA\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "409 · Fuera de las fechas del cronograma",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/temas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "temas"
+              ]
+            },
+            "description": "El estudiante presenta su tema dentro del periodo habilitado. Su identidad se toma del JWT.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tema\": \"Seguimiento de préstamos de equipos en los laboratorios de la UTEQ\",\n  \"periodo\": \"2026-2027\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Conflict",
+          "code": 409,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Conflict\",\n  \"status\": 409,\n  \"detail\": \"Fuera de las fechas del cronograma\",\n  \"instance\": \"/api/v1/propuestas/temas\",\n  \"codigo\": \"FUERA_DE_CRONOGRAMA\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "500 · El servicio encontró un fallo inesperado.",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/temas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "temas"
+              ]
+            },
+            "description": "El estudiante presenta su tema dentro del periodo habilitado. Su identidad se toma del JWT.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tema\": \"Seguimiento de préstamos de equipos en los laboratorios de la UTEQ\",\n  \"periodo\": \"2026-2027\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Internal Server Error",
+          "code": 500,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Internal Server Error\",\n  \"status\": 500,\n  \"detail\": \"No se pudo completar la operación. Intente nuevamente.\",\n  \"instance\": \"/api/v1/propuestas/temas\",\n  \"codigo\": \"ERROR_INTERNO\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "503 · El servicio está caído, no respondió en el tiempo límite o su cortocircuito está abierto",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/temas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "temas"
+              ]
+            },
+            "description": "El estudiante presenta su tema dentro del periodo habilitado. Su identidad se toma del JWT.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tema\": \"Seguimiento de préstamos de equipos en los laboratorios de la UTEQ\",\n  \"periodo\": \"2026-2027\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Service Unavailable",
+          "code": 503,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Service Unavailable\",\n  \"status\": 503,\n  \"detail\": \"El servicio requerido no está disponible.\",\n  \"instance\": \"/api/v1/propuestas/temas\",\n  \"codigo\": \"SERVICIO_NO_DISPONIBLE\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        }
+      ]
+    },
+    {
+      "name": "Consultar la bandeja de temas pendientes",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json, application/problem+json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/propuestas/temas?estado=PENDIENTE&pagina=1&tamano=10",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "propuestas",
+            "temas"
+          ],
+          "query": [
+            {
+              "key": "estado",
+              "value": "PENDIENTE"
+            },
+            {
+              "key": "pagina",
+              "value": "1"
+            },
+            {
+              "key": "tamano",
+              "value": "10"
+            }
+          ]
+        },
+        "description": "El estudiante consulta sus temas y la comisión revisa su bandeja. La primera página es 1. Sin coincidencias, contenido es una lista vacía."
+      },
+      "response": [
+        {
+          "name": "200 · Una página de temas",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/temas?estado=PENDIENTE&pagina=1&tamano=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "temas"
+              ],
+              "query": [
+                {
+                  "key": "estado",
+                  "value": "PENDIENTE"
+                },
+                {
+                  "key": "pagina",
+                  "value": "1"
+                },
+                {
+                  "key": "tamano",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "El estudiante consulta sus temas y la comisión revisa su bandeja. La primera página es 1. Sin coincidencias, contenido es una lista vacía."
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"contenido\": [\n    {\n      \"id\": 26,\n      \"tema\": \"Seguimiento de préstamos de equipos en los laboratorios de la UTEQ\",\n      \"estado\": \"PENDIENTE\",\n      \"idEstudiante\": 31,\n      \"periodo\": \"2026-2027\",\n      \"observaciones\": null,\n      \"fechaRegistro\": \"2026-12-01T09:15:00-05:00\"\n    }\n  ],\n  \"pagina\": 1,\n  \"tamano\": 10,\n  \"totalElementos\": 1,\n  \"totalPaginas\": 1\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "400 · Faltan datos o tienen un formato incorrecto",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/temas?estado=PENDIENTE&pagina=0&tamano=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "temas"
+              ],
+              "query": [
+                {
+                  "key": "estado",
+                  "value": "PENDIENTE"
+                },
+                {
+                  "key": "pagina",
+                  "value": "0"
+                },
+                {
+                  "key": "tamano",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "El estudiante consulta sus temas y la comisión revisa su bandeja. La primera página es 1. Sin coincidencias, contenido es una lista vacía."
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Bad Request\",\n  \"status\": 400,\n  \"detail\": \"El número de página debe ser mayor o igual que 1.\",\n  \"instance\": \"/api/v1/propuestas/temas\",\n  \"codigo\": \"DATOS_INVALIDOS\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "401 · Falta el JWT, está vencido o su firma no es válida. Lo responde el gateway antes de llegar al servicio",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/temas?estado=PENDIENTE&pagina=1&tamano=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "temas"
+              ],
+              "query": [
+                {
+                  "key": "estado",
+                  "value": "PENDIENTE"
+                },
+                {
+                  "key": "pagina",
+                  "value": "1"
+                },
+                {
+                  "key": "tamano",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "El estudiante consulta sus temas y la comisión revisa su bandeja. La primera página es 1. Sin coincidencias, contenido es una lista vacía.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Unauthorized\",\n  \"status\": 401,\n  \"detail\": \"El token de acceso falta o ha caducado.\",\n  \"instance\": \"/api/v1/propuestas/temas\",\n  \"codigo\": \"NO_AUTENTICADO\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "404 · La ruta solicitada no existe en el gateway.",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/temas-desconocida",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "temas-desconocida"
+              ]
+            },
+            "description": "El estudiante consulta sus temas y la comisión revisa su bandeja. La primera página es 1. Sin coincidencias, contenido es una lista vacía."
+          },
+          "status": "Not Found",
+          "code": 404,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Not Found\",\n  \"status\": 404,\n  \"detail\": \"No existe la ruta solicitada en el gateway.\",\n  \"instance\": \"/api/v1/propuestas/temas-desconocida\",\n  \"codigo\": \"RUTA_NO_ENCONTRADA\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "500 · El servicio encontró un fallo inesperado.",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/temas?estado=PENDIENTE&pagina=1&tamano=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "temas"
+              ],
+              "query": [
+                {
+                  "key": "estado",
+                  "value": "PENDIENTE"
+                },
+                {
+                  "key": "pagina",
+                  "value": "1"
+                },
+                {
+                  "key": "tamano",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "El estudiante consulta sus temas y la comisión revisa su bandeja. La primera página es 1. Sin coincidencias, contenido es una lista vacía."
+          },
+          "status": "Internal Server Error",
+          "code": 500,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Internal Server Error\",\n  \"status\": 500,\n  \"detail\": \"No se pudo completar la operación. Intente nuevamente.\",\n  \"instance\": \"/api/v1/propuestas/temas\",\n  \"codigo\": \"ERROR_INTERNO\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "503 · El servicio está caído, no respondió en el tiempo límite o su cortocircuito está abierto",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/temas?estado=PENDIENTE&pagina=1&tamano=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "temas"
+              ],
+              "query": [
+                {
+                  "key": "estado",
+                  "value": "PENDIENTE"
+                },
+                {
+                  "key": "pagina",
+                  "value": "1"
+                },
+                {
+                  "key": "tamano",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "El estudiante consulta sus temas y la comisión revisa su bandeja. La primera página es 1. Sin coincidencias, contenido es una lista vacía."
+          },
+          "status": "Service Unavailable",
+          "code": 503,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Service Unavailable\",\n  \"status\": 503,\n  \"detail\": \"El servicio requerido no está disponible.\",\n  \"instance\": \"/api/v1/propuestas/temas\",\n  \"codigo\": \"SERVICIO_NO_DISPONIBLE\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        }
+      ]
+    },
+    {
+      "name": "Aprobar el tema para preparar el anteproyecto",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json, application/problem+json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/propuestas/temas/26/decision",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "propuestas",
+            "temas",
+            "26",
+            "decision"
+          ]
+        },
+        "description": "La comisión acepta o rechaza un tema pendiente. La entrada APROBADA deja el tema en estado APROBADO. Rechazar exige una observación.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"decision\": \"APROBADA\",\n  \"observaciones\": null\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [
+        {
+          "name": "200 · Decisión registrada",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/temas/26/decision",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "temas",
+                "26",
+                "decision"
+              ]
+            },
+            "description": "La comisión acepta o rechaza un tema pendiente. La entrada APROBADA deja el tema en estado APROBADO. Rechazar exige una observación.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"APROBADA\",\n  \"observaciones\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": 26,\n  \"tema\": \"Seguimiento de préstamos de equipos en los laboratorios de la UTEQ\",\n  \"estado\": \"APROBADO\",\n  \"idEstudiante\": 31,\n  \"periodo\": \"2026-2027\",\n  \"observaciones\": null,\n  \"fechaRegistro\": \"2026-12-01T09:15:00-05:00\"\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "400 · Faltan datos o tienen un formato incorrecto",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/temas/26/decision",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "temas",
+                "26",
+                "decision"
+              ]
+            },
+            "description": "La comisión acepta o rechaza un tema pendiente. La entrada APROBADA deja el tema en estado APROBADO. Rechazar exige una observación.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"decision\": \"RECHAZADA\", \"observaciones\": \"\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Bad Request\",\n  \"status\": 400,\n  \"detail\": \"Un rechazo requiere observaciones.\",\n  \"instance\": \"/api/v1/propuestas/temas/26/decision\",\n  \"codigo\": \"DATOS_INVALIDOS\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "401 · Falta el JWT, está vencido o su firma no es válida. Lo responde el gateway antes de llegar al servicio",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/temas/26/decision",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "temas",
+                "26",
+                "decision"
+              ]
+            },
+            "description": "La comisión acepta o rechaza un tema pendiente. La entrada APROBADA deja el tema en estado APROBADO. Rechazar exige una observación.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"APROBADA\",\n  \"observaciones\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Unauthorized\",\n  \"status\": 401,\n  \"detail\": \"El token de acceso falta o ha caducado.\",\n  \"instance\": \"/api/v1/propuestas/temas/26/decision\",\n  \"codigo\": \"NO_AUTENTICADO\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "403 · El JWT es válido, pero el rol o el usuario no puede hacer esta operación (RNF-08)",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/temas/26/decision",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "temas",
+                "26",
+                "decision"
+              ]
+            },
+            "description": "La comisión acepta o rechaza un tema pendiente. La entrada APROBADA deja el tema en estado APROBADO. Rechazar exige una observación.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"APROBADA\",\n  \"observaciones\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Forbidden",
+          "code": 403,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Forbidden\",\n  \"status\": 403,\n  \"detail\": \"El rol autenticado no puede realizar esta operación.\",\n  \"instance\": \"/api/v1/propuestas/temas/26/decision\",\n  \"codigo\": \"SIN_PERMISO\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "404 · No existe el tema",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/temas/26/decision",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "temas",
+                "26",
+                "decision"
+              ]
+            },
+            "description": "La comisión acepta o rechaza un tema pendiente. La entrada APROBADA deja el tema en estado APROBADO. Rechazar exige una observación.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"APROBADA\",\n  \"observaciones\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Not Found",
+          "code": 404,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Not Found\",\n  \"status\": 404,\n  \"detail\": \"No se encontró el recurso solicitado.\",\n  \"instance\": \"/api/v1/propuestas/temas/26/decision\",\n  \"codigo\": \"TEMA_NO_ENCONTRADO\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "409 · El tema ya fue decidido",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/temas/26/decision",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "temas",
+                "26",
+                "decision"
+              ]
+            },
+            "description": "La comisión acepta o rechaza un tema pendiente. La entrada APROBADA deja el tema en estado APROBADO. Rechazar exige una observación.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"APROBADA\",\n  \"observaciones\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Conflict",
+          "code": 409,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Conflict\",\n  \"status\": 409,\n  \"detail\": \"El tema ya fue decidido\",\n  \"instance\": \"/api/v1/propuestas/temas/26/decision\",\n  \"codigo\": \"ESTADO_NO_PERMITE_DECISION\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "500 · El servicio encontró un fallo inesperado.",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/temas/26/decision",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "temas",
+                "26",
+                "decision"
+              ]
+            },
+            "description": "La comisión acepta o rechaza un tema pendiente. La entrada APROBADA deja el tema en estado APROBADO. Rechazar exige una observación.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"APROBADA\",\n  \"observaciones\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Internal Server Error",
+          "code": 500,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Internal Server Error\",\n  \"status\": 500,\n  \"detail\": \"No se pudo completar la operación. Intente nuevamente.\",\n  \"instance\": \"/api/v1/propuestas/temas/26/decision\",\n  \"codigo\": \"ERROR_INTERNO\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "503 · El servicio está caído, no respondió en el tiempo límite o su cortocircuito está abierto",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/temas/26/decision",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "temas",
+                "26",
+                "decision"
+              ]
+            },
+            "description": "La comisión acepta o rechaza un tema pendiente. La entrada APROBADA deja el tema en estado APROBADO. Rechazar exige una observación.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"APROBADA\",\n  \"observaciones\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Service Unavailable",
+          "code": 503,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Service Unavailable\",\n  \"status\": 503,\n  \"detail\": \"El servicio requerido no está disponible.\",\n  \"instance\": \"/api/v1/propuestas/temas/26/decision\",\n  \"codigo\": \"SERVICIO_NO_DISPONIBLE\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        }
+      ]
+    },
+    {
+      "name": "Registrar los datos del anteproyecto y su tutor",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json, application/problem+json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/propuestas",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "propuestas"
+          ]
+        },
+        "description": "El estudiante registra título, resumen y tutor. El prototipo recibe JSON. La carga del PDF y la comprobación previa del tema aprobado corresponden a la siguiente etapa.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"titulo\": \"Seguimiento de préstamos de equipos en los laboratorios de la UTEQ\",\n  \"resumen\": \"El sistema registra la entrega de cada equipo y avisa al responsable cuando vence el préstamo.\",\n  \"idTutor\": 12\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [
+        {
+          "name": "201 · Propuesta registrada",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas"
+              ]
+            },
+            "description": "El estudiante registra título, resumen y tutor. El prototipo recibe JSON. La carga del PDF y la comprobación previa del tema aprobado corresponden a la siguiente etapa.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Seguimiento de préstamos de equipos en los laboratorios de la UTEQ\",\n  \"resumen\": \"El sistema registra la entrega de cada equipo y avisa al responsable cuando vence el préstamo.\",\n  \"idTutor\": 12\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Created",
+          "code": 201,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Location",
+              "value": "/api/v1/propuestas/84"
+            }
+          ],
+          "body": "{\n  \"id\": 84,\n  \"titulo\": \"Seguimiento de préstamos de equipos en los laboratorios de la UTEQ\",\n  \"estado\": \"ENVIADA\",\n  \"fechaEnvio\": \"2026-12-05\",\n  \"idEstudiante\": 31,\n  \"idTutor\": 12\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "400 · Faltan datos o tienen un formato incorrecto",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas"
+              ]
+            },
+            "description": "El estudiante registra título, resumen y tutor. El prototipo recibe JSON. La carga del PDF y la comprobación previa del tema aprobado corresponden a la siguiente etapa.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Bad Request\",\n  \"status\": 400,\n  \"detail\": \"La solicitud contiene un valor no válido.\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"DATOS_INVALIDOS\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "401 · Falta el JWT, está vencido o su firma no es válida. Lo responde el gateway antes de llegar al servicio",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas"
+              ]
+            },
+            "description": "El estudiante registra título, resumen y tutor. El prototipo recibe JSON. La carga del PDF y la comprobación previa del tema aprobado corresponden a la siguiente etapa.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Seguimiento de préstamos de equipos en los laboratorios de la UTEQ\",\n  \"resumen\": \"El sistema registra la entrega de cada equipo y avisa al responsable cuando vence el préstamo.\",\n  \"idTutor\": 12\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Unauthorized\",\n  \"status\": 401,\n  \"detail\": \"El token de acceso falta o ha caducado.\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"NO_AUTENTICADO\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "403 · El JWT es válido, pero el rol o el usuario no puede hacer esta operación (RNF-08)",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas"
+              ]
+            },
+            "description": "El estudiante registra título, resumen y tutor. El prototipo recibe JSON. La carga del PDF y la comprobación previa del tema aprobado corresponden a la siguiente etapa.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Seguimiento de préstamos de equipos en los laboratorios de la UTEQ\",\n  \"resumen\": \"El sistema registra la entrega de cada equipo y avisa al responsable cuando vence el préstamo.\",\n  \"idTutor\": 12\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Forbidden",
+          "code": 403,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Forbidden\",\n  \"status\": 403,\n  \"detail\": \"El rol autenticado no puede realizar esta operación.\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"SIN_PERMISO\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "404 · El tutor indicado no existe",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas"
+              ]
+            },
+            "description": "El estudiante registra título, resumen y tutor. El prototipo recibe JSON. La carga del PDF y la comprobación previa del tema aprobado corresponden a la siguiente etapa.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Seguimiento de préstamos de equipos en los laboratorios de la UTEQ\",\n  \"resumen\": \"El sistema registra la entrega de cada equipo y avisa al responsable cuando vence el préstamo.\",\n  \"idTutor\": 12\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Not Found",
+          "code": 404,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Not Found\",\n  \"status\": 404,\n  \"detail\": \"No existe el tutor indicado.\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"TUTOR_NO_ENCONTRADO\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "409 · El estudiante ya tiene una propuesta activa",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas"
+              ]
+            },
+            "description": "El estudiante registra título, resumen y tutor. El prototipo recibe JSON. La carga del PDF y la comprobación previa del tema aprobado corresponden a la siguiente etapa.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Seguimiento de préstamos de equipos en los laboratorios de la UTEQ\",\n  \"resumen\": \"El sistema registra la entrega de cada equipo y avisa al responsable cuando vence el préstamo.\",\n  \"idTutor\": 12\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Conflict",
+          "code": 409,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Conflict\",\n  \"status\": 409,\n  \"detail\": \"El estudiante ya tiene una propuesta activa\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"PROPUESTA_EXISTENTE\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "500 · El servicio encontró un fallo inesperado.",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas"
+              ]
+            },
+            "description": "El estudiante registra título, resumen y tutor. El prototipo recibe JSON. La carga del PDF y la comprobación previa del tema aprobado corresponden a la siguiente etapa.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Seguimiento de préstamos de equipos en los laboratorios de la UTEQ\",\n  \"resumen\": \"El sistema registra la entrega de cada equipo y avisa al responsable cuando vence el préstamo.\",\n  \"idTutor\": 12\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Internal Server Error",
+          "code": 500,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Internal Server Error\",\n  \"status\": 500,\n  \"detail\": \"No se pudo completar la operación. Intente nuevamente.\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"ERROR_INTERNO\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "503 · El servicio está caído, no respondió en el tiempo límite o su cortocircuito está abierto",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas"
+              ]
+            },
+            "description": "El estudiante registra título, resumen y tutor. El prototipo recibe JSON. La carga del PDF y la comprobación previa del tema aprobado corresponden a la siguiente etapa.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Seguimiento de préstamos de equipos en los laboratorios de la UTEQ\",\n  \"resumen\": \"El sistema registra la entrega de cada equipo y avisa al responsable cuando vence el préstamo.\",\n  \"idTutor\": 12\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Service Unavailable",
+          "code": 503,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Service Unavailable\",\n  \"status\": 503,\n  \"detail\": \"El servicio requerido no está disponible.\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"SERVICIO_NO_DISPONIBLE\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        }
+      ]
+    },
+    {
+      "name": "Revisar las propuestas enviadas",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json, application/problem+json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/propuestas?estado=ENVIADA&pagina=1&tamano=10",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "propuestas"
+          ],
+          "query": [
+            {
+              "key": "estado",
+              "value": "ENVIADA"
+            },
+            {
+              "key": "pagina",
+              "value": "1"
+            },
+            {
+              "key": "tamano",
+              "value": "10"
+            }
+          ]
+        },
+        "description": "El estudiante ve sus propuestas, el docente las que dirige y el coordinador todas. Se puede filtrar por estado. Una búsqueda vacía devuelve 200."
+      },
+      "response": [
+        {
+          "name": "200 · Una página de propuestas",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas?estado=ENVIADA&pagina=1&tamano=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas"
+              ],
+              "query": [
+                {
+                  "key": "estado",
+                  "value": "ENVIADA"
+                },
+                {
+                  "key": "pagina",
+                  "value": "1"
+                },
+                {
+                  "key": "tamano",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "El estudiante ve sus propuestas, el docente las que dirige y el coordinador todas. Se puede filtrar por estado. Una búsqueda vacía devuelve 200."
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"contenido\": [\n    {\n      \"id\": 84,\n      \"titulo\": \"Seguimiento de préstamos de equipos en los laboratorios de la UTEQ\",\n      \"estado\": \"ENVIADA\",\n      \"fechaEnvio\": \"2026-12-05\",\n      \"idEstudiante\": 31,\n      \"idTutor\": 12\n    }\n  ],\n  \"pagina\": 1,\n  \"tamano\": 10,\n  \"totalElementos\": 1,\n  \"totalPaginas\": 1\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "400 · Faltan datos o tienen un formato incorrecto",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas?estado=ENVIADA&pagina=0&tamano=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas"
+              ],
+              "query": [
+                {
+                  "key": "estado",
+                  "value": "ENVIADA"
+                },
+                {
+                  "key": "pagina",
+                  "value": "0"
+                },
+                {
+                  "key": "tamano",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "El estudiante ve sus propuestas, el docente las que dirige y el coordinador todas. Se puede filtrar por estado. Una búsqueda vacía devuelve 200."
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Bad Request\",\n  \"status\": 400,\n  \"detail\": \"El número de página debe ser mayor o igual que 1.\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"DATOS_INVALIDOS\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "401 · Falta el JWT, está vencido o su firma no es válida. Lo responde el gateway antes de llegar al servicio",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas?estado=ENVIADA&pagina=1&tamano=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas"
+              ],
+              "query": [
+                {
+                  "key": "estado",
+                  "value": "ENVIADA"
+                },
+                {
+                  "key": "pagina",
+                  "value": "1"
+                },
+                {
+                  "key": "tamano",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "El estudiante ve sus propuestas, el docente las que dirige y el coordinador todas. Se puede filtrar por estado. Una búsqueda vacía devuelve 200.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Unauthorized\",\n  \"status\": 401,\n  \"detail\": \"El token de acceso falta o ha caducado.\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"NO_AUTENTICADO\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "404 · La ruta solicitada no existe en el gateway.",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas-desconocida",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas-desconocida"
+              ]
+            },
+            "description": "El estudiante ve sus propuestas, el docente las que dirige y el coordinador todas. Se puede filtrar por estado. Una búsqueda vacía devuelve 200."
+          },
+          "status": "Not Found",
+          "code": 404,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Not Found\",\n  \"status\": 404,\n  \"detail\": \"No existe la ruta solicitada en el gateway.\",\n  \"instance\": \"/api/v1/propuestas-desconocida\",\n  \"codigo\": \"RUTA_NO_ENCONTRADA\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "500 · El servicio encontró un fallo inesperado.",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas?estado=ENVIADA&pagina=1&tamano=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas"
+              ],
+              "query": [
+                {
+                  "key": "estado",
+                  "value": "ENVIADA"
+                },
+                {
+                  "key": "pagina",
+                  "value": "1"
+                },
+                {
+                  "key": "tamano",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "El estudiante ve sus propuestas, el docente las que dirige y el coordinador todas. Se puede filtrar por estado. Una búsqueda vacía devuelve 200."
+          },
+          "status": "Internal Server Error",
+          "code": 500,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Internal Server Error\",\n  \"status\": 500,\n  \"detail\": \"No se pudo completar la operación. Intente nuevamente.\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"ERROR_INTERNO\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "503 · El servicio está caído, no respondió en el tiempo límite o su cortocircuito está abierto",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas?estado=ENVIADA&pagina=1&tamano=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas"
+              ],
+              "query": [
+                {
+                  "key": "estado",
+                  "value": "ENVIADA"
+                },
+                {
+                  "key": "pagina",
+                  "value": "1"
+                },
+                {
+                  "key": "tamano",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "El estudiante ve sus propuestas, el docente las que dirige y el coordinador todas. Se puede filtrar por estado. Una búsqueda vacía devuelve 200."
+          },
+          "status": "Service Unavailable",
+          "code": 503,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Service Unavailable\",\n  \"status\": 503,\n  \"detail\": \"El servicio requerido no está disponible.\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"SERVICIO_NO_DISPONIBLE\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        }
+      ]
+    },
+    {
+      "name": "Abrir la ficha de una propuesta",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json, application/problem+json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/propuestas/84",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "propuestas",
+            "84"
+          ]
+        },
+        "description": "La ficha reúne los datos del anteproyecto con los del estudiante y el tutor. datosUsuarioDesde identifica si estos últimos provienen de ms-usuarios o de su caché."
+      },
+      "response": [
+        {
+          "name": "200 · La propuesta",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/84",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "84"
+              ]
+            },
+            "description": "La ficha reúne los datos del anteproyecto con los del estudiante y el tutor. datosUsuarioDesde identifica si estos últimos provienen de ms-usuarios o de su caché."
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": 84,\n  \"titulo\": \"Seguimiento de préstamos de equipos en los laboratorios de la UTEQ\",\n  \"resumen\": \"El sistema registra la entrega de cada equipo y avisa al responsable cuando vence el préstamo.\",\n  \"estado\": \"ENVIADA\",\n  \"fechaEnvio\": \"2026-12-05\",\n  \"estudiante\": {\n    \"id\": 31,\n    \"nombres\": \"María Sol Ruiz\",\n    \"correo\": \"msruiz@uteq.example\",\n    \"rol\": \"ESTUDIANTE\"\n  },\n  \"tutor\": {\n    \"id\": 12,\n    \"nombres\": \"Jorge León Paz\",\n    \"correo\": \"jleon@uteq.example\",\n    \"rol\": \"DOCENTE\"\n  },\n  \"observaciones\": null,\n  \"fechaDecision\": null,\n  \"datosUsuarioDesde\": \"ms-usuarios\"\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "400 · Faltan datos o tienen un formato incorrecto",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/84",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "84"
+              ]
+            },
+            "description": "La ficha reúne los datos del anteproyecto con los del estudiante y el tutor. datosUsuarioDesde identifica si estos últimos provienen de ms-usuarios o de su caché."
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Bad Request\",\n  \"status\": 400,\n  \"detail\": \"La solicitud contiene un valor no válido.\",\n  \"instance\": \"/api/v1/propuestas/84\",\n  \"codigo\": \"DATOS_INVALIDOS\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "401 · Falta el JWT, está vencido o su firma no es válida. Lo responde el gateway antes de llegar al servicio",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/84",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "84"
+              ]
+            },
+            "description": "La ficha reúne los datos del anteproyecto con los del estudiante y el tutor. datosUsuarioDesde identifica si estos últimos provienen de ms-usuarios o de su caché.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Unauthorized\",\n  \"status\": 401,\n  \"detail\": \"El token de acceso falta o ha caducado.\",\n  \"instance\": \"/api/v1/propuestas/84\",\n  \"codigo\": \"NO_AUTENTICADO\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "403 · El JWT es válido, pero el rol o el usuario no puede hacer esta operación (RNF-08)",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/84",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "84"
+              ]
+            },
+            "description": "La ficha reúne los datos del anteproyecto con los del estudiante y el tutor. datosUsuarioDesde identifica si estos últimos provienen de ms-usuarios o de su caché."
+          },
+          "status": "Forbidden",
+          "code": 403,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Forbidden\",\n  \"status\": 403,\n  \"detail\": \"El rol autenticado no puede realizar esta operación.\",\n  \"instance\": \"/api/v1/propuestas/84\",\n  \"codigo\": \"SIN_PERMISO\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "404 · No existe la propuesta",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/84",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "84"
+              ]
+            },
+            "description": "La ficha reúne los datos del anteproyecto con los del estudiante y el tutor. datosUsuarioDesde identifica si estos últimos provienen de ms-usuarios o de su caché."
+          },
+          "status": "Not Found",
+          "code": 404,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Not Found\",\n  \"status\": 404,\n  \"detail\": \"No se encontró el recurso solicitado.\",\n  \"instance\": \"/api/v1/propuestas/84\",\n  \"codigo\": \"PROPUESTA_NO_ENCONTRADA\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "500 · El servicio encontró un fallo inesperado.",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/84",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "84"
+              ]
+            },
+            "description": "La ficha reúne los datos del anteproyecto con los del estudiante y el tutor. datosUsuarioDesde identifica si estos últimos provienen de ms-usuarios o de su caché."
+          },
+          "status": "Internal Server Error",
+          "code": 500,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Internal Server Error\",\n  \"status\": 500,\n  \"detail\": \"No se pudo completar la operación. Intente nuevamente.\",\n  \"instance\": \"/api/v1/propuestas/84\",\n  \"codigo\": \"ERROR_INTERNO\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "503 · El servicio está caído, no respondió en el tiempo límite o su cortocircuito está abierto",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/84",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "84"
+              ]
+            },
+            "description": "La ficha reúne los datos del anteproyecto con los del estudiante y el tutor. datosUsuarioDesde identifica si estos últimos provienen de ms-usuarios o de su caché."
+          },
+          "status": "Service Unavailable",
+          "code": 503,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Service Unavailable\",\n  \"status\": 503,\n  \"detail\": \"El servicio requerido no está disponible.\",\n  \"instance\": \"/api/v1/propuestas/84\",\n  \"codigo\": \"SERVICIO_NO_DISPONIBLE\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        }
+      ]
+    },
+    {
+      "name": "Registrar la decisión de la comisión",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json, application/problem+json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/propuestas/84/decision",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "propuestas",
+            "84",
+            "decision"
+          ]
+        },
+        "description": "El coordinador decide sobre una propuesta ENVIADA o EN_REVISION. Para rechazarla debe indicar el motivo. Un segundo intento sobre una propuesta cerrada produce 409.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"decision\": \"RECHAZADA\",\n  \"observaciones\": \"Falta precisar qué equipos se van a incluir en el piloto.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [
+        {
+          "name": "200 · Decisión registrada",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/84/decision",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "84",
+                "decision"
+              ]
+            },
+            "description": "El coordinador decide sobre una propuesta ENVIADA o EN_REVISION. Para rechazarla debe indicar el motivo. Un segundo intento sobre una propuesta cerrada produce 409.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"RECHAZADA\",\n  \"observaciones\": \"Falta precisar qué equipos se van a incluir en el piloto.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": 84,\n  \"titulo\": \"Seguimiento de préstamos de equipos en los laboratorios de la UTEQ\",\n  \"estado\": \"RECHAZADA\",\n  \"fechaEnvio\": \"2026-12-05\",\n  \"idEstudiante\": 31,\n  \"idTutor\": 12\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "400 · Falta la decisión o se rechazó sin observaciones",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/84/decision",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "84",
+                "decision"
+              ]
+            },
+            "description": "El coordinador decide sobre una propuesta ENVIADA o EN_REVISION. Para rechazarla debe indicar el motivo. Un segundo intento sobre una propuesta cerrada produce 409.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"decision\": \"RECHAZADA\", \"observaciones\": \"\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Bad Request\",\n  \"status\": 400,\n  \"detail\": \"Un rechazo requiere observaciones.\",\n  \"instance\": \"/api/v1/propuestas/84/decision\",\n  \"codigo\": \"OBSERVACIONES_OBLIGATORIAS\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "401 · Falta el JWT, está vencido o su firma no es válida. Lo responde el gateway antes de llegar al servicio",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/84/decision",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "84",
+                "decision"
+              ]
+            },
+            "description": "El coordinador decide sobre una propuesta ENVIADA o EN_REVISION. Para rechazarla debe indicar el motivo. Un segundo intento sobre una propuesta cerrada produce 409.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"RECHAZADA\",\n  \"observaciones\": \"Falta precisar qué equipos se van a incluir en el piloto.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Unauthorized\",\n  \"status\": 401,\n  \"detail\": \"El token de acceso falta o ha caducado.\",\n  \"instance\": \"/api/v1/propuestas/84/decision\",\n  \"codigo\": \"NO_AUTENTICADO\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "403 · El JWT es válido, pero el rol o el usuario no puede hacer esta operación (RNF-08)",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/84/decision",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "84",
+                "decision"
+              ]
+            },
+            "description": "El coordinador decide sobre una propuesta ENVIADA o EN_REVISION. Para rechazarla debe indicar el motivo. Un segundo intento sobre una propuesta cerrada produce 409.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"RECHAZADA\",\n  \"observaciones\": \"Falta precisar qué equipos se van a incluir en el piloto.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Forbidden",
+          "code": 403,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Forbidden\",\n  \"status\": 403,\n  \"detail\": \"El rol autenticado no puede realizar esta operación.\",\n  \"instance\": \"/api/v1/propuestas/84/decision\",\n  \"codigo\": \"SIN_PERMISO\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "404 · No existe la propuesta",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/84/decision",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "84",
+                "decision"
+              ]
+            },
+            "description": "El coordinador decide sobre una propuesta ENVIADA o EN_REVISION. Para rechazarla debe indicar el motivo. Un segundo intento sobre una propuesta cerrada produce 409.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"RECHAZADA\",\n  \"observaciones\": \"Falta precisar qué equipos se van a incluir en el piloto.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Not Found",
+          "code": 404,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Not Found\",\n  \"status\": 404,\n  \"detail\": \"No se encontró el recurso solicitado.\",\n  \"instance\": \"/api/v1/propuestas/84/decision\",\n  \"codigo\": \"PROPUESTA_NO_ENCONTRADA\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "409 · La propuesta ya fue decidida u otra persona la modificó al mismo tiempo",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/84/decision",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "84",
+                "decision"
+              ]
+            },
+            "description": "El coordinador decide sobre una propuesta ENVIADA o EN_REVISION. Para rechazarla debe indicar el motivo. Un segundo intento sobre una propuesta cerrada produce 409.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"RECHAZADA\",\n  \"observaciones\": \"Falta precisar qué equipos se van a incluir en el piloto.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Conflict",
+          "code": 409,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Conflict\",\n  \"status\": 409,\n  \"detail\": \"La propuesta ya fue decidida u otra persona la modificó al mismo tiempo\",\n  \"instance\": \"/api/v1/propuestas/84/decision\",\n  \"codigo\": \"ESTADO_NO_PERMITE_DECISION\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "500 · El servicio encontró un fallo inesperado.",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/84/decision",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "84",
+                "decision"
+              ]
+            },
+            "description": "El coordinador decide sobre una propuesta ENVIADA o EN_REVISION. Para rechazarla debe indicar el motivo. Un segundo intento sobre una propuesta cerrada produce 409.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"RECHAZADA\",\n  \"observaciones\": \"Falta precisar qué equipos se van a incluir en el piloto.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Internal Server Error",
+          "code": 500,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Internal Server Error\",\n  \"status\": 500,\n  \"detail\": \"No se pudo completar la operación. Intente nuevamente.\",\n  \"instance\": \"/api/v1/propuestas/84/decision\",\n  \"codigo\": \"ERROR_INTERNO\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "503 · El servicio está caído, no respondió en el tiempo límite o su cortocircuito está abierto",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/84/decision",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                "84",
+                "decision"
+              ]
+            },
+            "description": "El coordinador decide sobre una propuesta ENVIADA o EN_REVISION. Para rechazarla debe indicar el motivo. Un segundo intento sobre una propuesta cerrada produce 409.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"RECHAZADA\",\n  \"observaciones\": \"Falta precisar qué equipos se van a incluir en el piloto.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Service Unavailable",
+          "code": 503,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Service Unavailable\",\n  \"status\": 503,\n  \"detail\": \"El servicio requerido no está disponible.\",\n  \"instance\": \"/api/v1/propuestas/84/decision\",\n  \"codigo\": \"SERVICIO_NO_DISPONIBLE\",\n  \"fecha\": \"2026-12-05T11:30:00-05:00\",\n  \"errores\": []\n}",
+          "_postman_previewlanguage": "json"
+        }
+      ]
+    }
+  ]
+}
