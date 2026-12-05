@@ -263,6 +263,108 @@ paths:
         '500':
           $ref: '#/components/responses/ErrorInterno'
 
+  /api/v1/propuestas/{propuestaId}/archivo:
+    parameters:
+      - $ref: '#/components/parameters/PropuestaId'
+    put:
+      tags: [Propuestas]
+      operationId: cargarArchivoPropuesta
+      summary: Carga o reemplaza el PDF de la propuesta (HU-01)
+      description: |
+        Solo el estudiante dueño de la propuesta. Acepta un PDF de hasta 10 MB y solo si el tema
+        está aprobado (`TEMA_APROBADO`) o si la propuesta sigue en `EN_REVISION`. Al guardar,
+        calcula la huella SHA-256 del archivo y deja la propuesta en `EN_REVISION`.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [archivo]
+              properties:
+                archivo:
+                  type: string
+                  format: binary
+                  description: PDF de la propuesta, máximo 10 MB.
+            encoding:
+              archivo:
+                contentType: application/pdf
+      responses:
+        '200':
+          description: Archivo guardado. Devuelve la propuesta actualizada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Propuesta'
+              example:
+                id: 1
+                titulo: Aplicación móvil para el seguimiento de prácticas preprofesionales
+                lineaInvestigacion: Desarrollo de software
+                problematica: >-
+                  El seguimiento de las prácticas preprofesionales se hace con formularios en papel
+                  y correos sueltos, por lo que la carrera no sabe a tiempo cuántas horas lleva
+                  registradas cada estudiante.
+                objetivoGeneral: >-
+                  Desarrollar una aplicación móvil que registre y valide las horas de prácticas
+                  preprofesionales de los estudiantes de Ingeniería de Software.
+                estado: EN_REVISION
+                periodo: 2026-2027
+                estudiante:
+                  id: 1
+                  nombres: Andrea Paola Cedeño Mora
+                  correo: acedeno@uteq.edu.ec
+                tutor:
+                  id: 10
+                  nombres: Carlos Alberto Ruiz León
+                  correo: cruiz@uteq.edu.ec
+                archivo:
+                  nombre: propuesta-cedeno-mora.pdf
+                  tamanioBytes: 1843200
+                  sha256: 9f2c4b1e7a0d3c58e6b21f4a9d7c0e3b5a8f1d2c6e4b7a9d0c3f5e8a1b2d4c6e
+                  fechaCarga: '2026-11-10T11:02:45-05:00'
+                fechaRegistro: '2026-11-03T09:15:00-05:00'
+                fechaActualizacion: '2026-11-10T11:02:45-05:00'
+        '400':
+          description: El archivo no es PDF, está vacío o supera los 10 MB.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                type: https://sic-uteq.example/errores/validacion
+                title: Solicitud inválida
+                status: 400
+                detail: El archivo no se puede aceptar.
+                instance: /api/v1/propuestas/1/archivo
+                codigo: ARCHIVO_INVALIDO
+                timestamp: '2026-12-03T10:21:07-05:00'
+                errores:
+                  - campo: archivo
+                    mensaje: debe ser un PDF de 10 MB como máximo
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/PropuestaNoEncontrada'
+        '409':
+          description: El tema todavía no está aprobado o la propuesta ya fue decidida.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                type: https://sic-uteq.example/errores/tema-no-aprobado
+                title: Conflicto con el estado actual
+                status: 409
+                detail: La propuesta 2 está en TEMA_PENDIENTE. El PDF se carga cuando la comisión aprueba el tema.
+                instance: /api/v1/propuestas/2/archivo
+                codigo: TEMA_NO_APROBADO
+                timestamp: '2026-12-03T10:21:07-05:00'
+                errores: []
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
 components:
   securitySchemes:
     bearerAuth:
