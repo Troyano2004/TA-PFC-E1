@@ -1,0 +1,64 @@
+\section{Estrategia de contenerización}\label{sec:contenedores}
+
+Todo el sistema de la prueba de concepto se levanta con \texttt{docker compose up --build} desde la raíz del repositorio. El ADR-005 tiene las opciones que se descartaron; aquí se explica cada pieza.
+
+\subsection{Un Dockerfile por servicio en dos etapas}
+
+ms-usuarios, ms-propuestas y el gateway tienen su Dockerfile en su carpeta. Los tres son iguales salvo el puerto:
+
+\begin{lstlisting}
+FROM maven:3.9-eclipse-temurin-17 AS construccion
+WORKDIR /fuente
+COPY pom.xml .
+COPY src ./src
+RUN --mount=type=cache,target=/root/.m2 mvn -B -q -DskipTests package && cp target/*.jar /fuente/app.jar
+
+FROM eclipse-temurin:17-jre-alpine
+RUN addgroup -S sic && adduser -S sic -G sic
+WORKDIR /app
+COPY --from=construccion /fuente/app.jar app.jar
+USER sic
+EXPOSE 8082
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "app.jar"]
+\end{lstlisting}
+
+La primera etapa compila con Maven y el JDK completo. La segunda parte de una imagen que solo tiene el JRE sobre Alpine y copia el \texttt{.jar}; ni Maven, ni el compilador, ni el código fuente llegan a la imagen final. Así nadie necesita JDK ni Maven instalados para levantar el sistema, y la imagen que corre tiene menos paquetes que puedan traer vulnerabilidades. Mills et al. siguieron 380 imágenes de Docker Hub durante siete meses y vieron que el total de vulnerabilidades subía 26,1~\%, aunque muchas se actualizaban seguido~\cite{mills2023longitudinal}: menos paquetes en la imagen es menos superficie que vigilar. La caché de \texttt{\textasciitilde/.m2} evita descargar las dependencias en cada construcción. La aplicación corre con el usuario \texttt{sic}, sin privilegios de root, y la JVM usa como máximo el 75~\% de la memoria del contenedor. Las pruebas se corren aparte con \texttt{mvnw test}, por eso la imagen se construye con \texttt{-DskipTests}.
+
+\subsection{docker-compose.yml}
+
+La tabla~\ref{tab:compose} resume los siete contenedores.
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}L{2.2cm}L{3.1cm}L{3.5cm}L{2.1cm}L{3.5cm}@{}}
+\caption{Contenedores de la prueba de concepto}\label{tab:compose}\\
+\toprule
+Contenedor & Imagen & Redes & Puerto publicado & Verificación de salud \\
+\midrule
+\endfirsthead
+\toprule
+Contenedor & Imagen & Redes & Puerto publicado & Verificación de salud \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+bd-usuarios & postgres:16-alpine & red-usuarios & Ninguno & \texttt{pg\_isready} \\
+bd-propuestas & postgres:16-alpine & red-propuestas & Ninguno & \texttt{pg\_isready} \\
+rabbitmq & rabbitmq:4-management-alpine & red-mensajeria & 127.0.0.1:15672 (consola) & \texttt{rabbitmq-diagnostics ping} \\
+redis & redis:7-alpine & red-gateway & Ninguno & \texttt{redis-cli ping} \\
+ms-usuarios & Construida de \path{src/ms-usuarios} & red-usuarios, red-servicios & Ninguno & \path{/actuator/health/liveness} \\
+ms-propuestas & Construida de \path{src/ms-propuestas} & red-propuestas, red-servicios, red-mensajeria & Ninguno & \path{/actuator/health/liveness} \\
+api-gateway & Construida de \path{gateway} & red-servicios, red-gateway & 8080 & \path{/actuator/health/liveness} \\
+\end{longtable}
+\endgroup
+
+\paragraph{Redes.} Hay cinco redes y cada contenedor entra solo a las que necesita. Las bases tienen una red cada una, con su servicio como único otro miembro, que es la forma de hacer cumplir la regla de una base por servicio (sección~\ref{sec:bd-servicio}). El gateway no está en la red de mensajería ni en la de ninguna base. Redis solo es visible para el gateway.
+
+\paragraph{Volúmenes.} \texttt{datos-usuarios}, \texttt{datos-propuestas} y \texttt{datos-rabbitmq} son volúmenes con nombre. Los datos y los mensajes en espera sobreviven a \texttt{docker compose down} y a un reinicio de la computadora. Solo \texttt{docker compose down -v} los borra, y con eso las migraciones vuelven a crear los datos de prueba.
+
+\paragraph{Variables de entorno.} Cada servicio recibe por variables la URL de su base, la dirección de los otros servicios por su nombre en Docker (\texttt{http://ms-usuarios:8081}) y sus secretos desde el \texttt{.env}. El mismo \texttt{.jar} corre en la computadora o en Docker cambiando solo las variables; los valores por defecto de cada \texttt{application.yml} son los de una ejecución local fuera de Docker.
+
+\paragraph{Verificaciones de salud.} Cada contenedor tiene su \texttt{healthcheck}. En los servicios Spring se usa el grupo \texttt{liveness} del actuator y no el estado general, que incluye la base y RabbitMQ: si RabbitMQ se cae, ms-propuestas sigue sano porque puede seguir atendiendo y guardando eventos en su tabla de salida. Marcarlo enfermo en ese caso solo provocaría reinicios inútiles.
+
+\paragraph{Orden de arranque.} \texttt{depends\_on} con \texttt{condition: service\_healthy} fija el orden. Primero las bases, RabbitMQ y Redis. ms-usuarios espera a su base. ms-propuestas espera a su base, a RabbitMQ y a ms-usuarios, del que necesita la JWKS. El gateway arranca al final, cuando Redis y los dos servicios están sanos. Todos tienen \texttt{restart: unless-stopped}, que es la base de RNF-06: un servicio que se cae vuelve solo.
