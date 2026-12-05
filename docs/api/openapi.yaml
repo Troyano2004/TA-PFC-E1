@@ -1,0 +1,1306 @@
+openapi: 3.0.3
+info:
+  title: SIC-UTEQ | Temas y propuestas de titulación
+  version: 1.0.0
+  description: Taller individual de Leonel Zambrano Triviño, grupo BMRZ. El ejemplo sigue un tema de préstamo de
+    equipos desde la postulación hasta la decisión sobre el anteproyecto. Las operaciones de temas son de diseño.
+    Las cuatro operaciones de propuestas tienen controlador en el prototipo.
+servers:
+- url: http://localhost:8080
+  description: Gateway local del PFC
+security:
+- bearerAuth: []
+tags:
+- name: Temas
+  description: Registro y aprobación del tema
+- name: Propuestas
+  description: Revisión del anteproyecto
+paths:
+  /api/v1/propuestas:
+    get:
+      tags:
+      - Propuestas
+      summary: Revisar las propuestas enviadas
+      description: El estudiante ve sus propuestas, el docente las que dirige y el coordinador todas. Se puede filtrar
+        por estado. Una búsqueda vacía devuelve 200.
+      operationId: listarPropuestas
+      parameters:
+      - name: estado
+        in: query
+        required: false
+        description: Filtra por estado
+        schema:
+          $ref: '#/components/schemas/EstadoPropuesta'
+        example: ENVIADA
+      - $ref: '#/components/parameters/Pagina'
+      - $ref: '#/components/parameters/Tamano'
+      responses:
+        '200':
+          description: Una página de propuestas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaPropuestas'
+              example:
+                contenido:
+                - id: 84
+                  titulo: Seguimiento de préstamos de equipos en los laboratorios de la UTEQ
+                  estado: ENVIADA
+                  fechaEnvio: '2026-12-05'
+                  idEstudiante: 31
+                  idTutor: 12
+                pagina: 1
+                tamano: 10
+                totalElementos: 1
+                totalPaginas: 1
+        '400':
+          description: Faltan datos o tienen un formato incorrecto
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Bad Request
+                status: 400
+                detail: El número de página debe ser mayor o igual que 1.
+                instance: /api/v1/propuestas
+                codigo: DATOS_INVALIDOS
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '401':
+          description: Falta el JWT, está vencido o su firma no es válida. Lo responde el gateway antes de llegar
+            al servicio
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Unauthorized
+                status: 401
+                detail: El token de acceso falta o ha caducado.
+                instance: /api/v1/propuestas
+                codigo: NO_AUTENTICADO
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '404':
+          description: La ruta solicitada no existe en el gateway.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Not Found
+                status: 404
+                detail: No existe la ruta solicitada en el gateway.
+                instance: /api/v1/propuestas-desconocida
+                codigo: RUTA_NO_ENCONTRADA
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '500':
+          description: El servicio encontró un fallo inesperado.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Internal Server Error
+                status: 500
+                detail: No se pudo completar la operación. Intente nuevamente.
+                instance: /api/v1/propuestas
+                codigo: ERROR_INTERNO
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '503':
+          description: El servicio está caído, no respondió en el tiempo límite o su cortocircuito está abierto
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Service Unavailable
+                status: 503
+                detail: El servicio requerido no está disponible.
+                instance: /api/v1/propuestas
+                codigo: SERVICIO_NO_DISPONIBLE
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+      x-estado: implementado
+      x-historias:
+      - HU-02
+    post:
+      tags:
+      - Propuestas
+      summary: Registrar los datos del anteproyecto y su tutor
+      description: El estudiante registra título, resumen y tutor. El prototipo recibe JSON. La carga del PDF y
+        la comprobación previa del tema aprobado corresponden a la siguiente etapa.
+      operationId: registrarPropuesta
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NuevaPropuesta'
+            example:
+              titulo: Seguimiento de préstamos de equipos en los laboratorios de la UTEQ
+              resumen: El sistema registra la entrega de cada equipo y avisa al responsable cuando vence el préstamo.
+              idTutor: 12
+      responses:
+        '201':
+          description: Propuesta registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropuestaResumen'
+              example:
+                id: 84
+                titulo: Seguimiento de préstamos de equipos en los laboratorios de la UTEQ
+                estado: ENVIADA
+                fechaEnvio: '2026-12-05'
+                idEstudiante: 31
+                idTutor: 12
+          headers:
+            Location:
+              description: Ruta del recurso creado
+              schema:
+                type: string
+                example: /api/v1/propuestas/84
+        '400':
+          description: Faltan datos o tienen un formato incorrecto
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Bad Request
+                status: 400
+                detail: La solicitud contiene un valor no válido.
+                instance: /api/v1/propuestas
+                codigo: DATOS_INVALIDOS
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '401':
+          description: Falta el JWT, está vencido o su firma no es válida. Lo responde el gateway antes de llegar
+            al servicio
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Unauthorized
+                status: 401
+                detail: El token de acceso falta o ha caducado.
+                instance: /api/v1/propuestas
+                codigo: NO_AUTENTICADO
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '403':
+          description: El JWT es válido, pero el rol o el usuario no puede hacer esta operación (RNF-08)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Forbidden
+                status: 403
+                detail: El rol autenticado no puede realizar esta operación.
+                instance: /api/v1/propuestas
+                codigo: SIN_PERMISO
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '404':
+          description: El tutor indicado no existe
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Not Found
+                status: 404
+                detail: No existe el tutor indicado.
+                instance: /api/v1/propuestas
+                codigo: TUTOR_NO_ENCONTRADO
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '409':
+          description: El estudiante ya tiene una propuesta activa
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Conflict
+                status: 409
+                detail: El estudiante ya tiene una propuesta activa
+                instance: /api/v1/propuestas
+                codigo: PROPUESTA_EXISTENTE
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '500':
+          description: El servicio encontró un fallo inesperado.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Internal Server Error
+                status: 500
+                detail: No se pudo completar la operación. Intente nuevamente.
+                instance: /api/v1/propuestas
+                codigo: ERROR_INTERNO
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '503':
+          description: El servicio está caído, no respondió en el tiempo límite o su cortocircuito está abierto
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Service Unavailable
+                status: 503
+                detail: El servicio requerido no está disponible.
+                instance: /api/v1/propuestas
+                codigo: SERVICIO_NO_DISPONIBLE
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+      x-estado: implementado
+      x-historias:
+      - HU-01
+  /api/v1/propuestas/{id}:
+    get:
+      tags:
+      - Propuestas
+      summary: Abrir la ficha de una propuesta
+      description: La ficha reúne los datos del anteproyecto con los del estudiante y el tutor. datosUsuarioDesde
+        identifica si estos últimos provienen de ms-usuarios o de su caché.
+      operationId: consultarPropuesta
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identificador de la propuesta
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        example: 84
+      responses:
+        '200':
+          description: La propuesta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropuestaDetalle'
+              example:
+                id: 84
+                titulo: Seguimiento de préstamos de equipos en los laboratorios de la UTEQ
+                resumen: El sistema registra la entrega de cada equipo y avisa al responsable cuando vence el préstamo.
+                estado: ENVIADA
+                fechaEnvio: '2026-12-05'
+                estudiante:
+                  id: 31
+                  nombres: María Sol Ruiz
+                  correo: msruiz@uteq.example
+                  rol: ESTUDIANTE
+                tutor:
+                  id: 12
+                  nombres: Jorge León Paz
+                  correo: jleon@uteq.example
+                  rol: DOCENTE
+                observaciones: null
+                fechaDecision: null
+                datosUsuarioDesde: ms-usuarios
+        '400':
+          description: Faltan datos o tienen un formato incorrecto
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Bad Request
+                status: 400
+                detail: La solicitud contiene un valor no válido.
+                instance: /api/v1/propuestas/84
+                codigo: DATOS_INVALIDOS
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '401':
+          description: Falta el JWT, está vencido o su firma no es válida. Lo responde el gateway antes de llegar
+            al servicio
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Unauthorized
+                status: 401
+                detail: El token de acceso falta o ha caducado.
+                instance: /api/v1/propuestas/84
+                codigo: NO_AUTENTICADO
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '403':
+          description: El JWT es válido, pero el rol o el usuario no puede hacer esta operación (RNF-08)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Forbidden
+                status: 403
+                detail: El rol autenticado no puede realizar esta operación.
+                instance: /api/v1/propuestas/84
+                codigo: SIN_PERMISO
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '404':
+          description: No existe la propuesta
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Not Found
+                status: 404
+                detail: No se encontró el recurso solicitado.
+                instance: /api/v1/propuestas/84
+                codigo: PROPUESTA_NO_ENCONTRADA
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '500':
+          description: El servicio encontró un fallo inesperado.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Internal Server Error
+                status: 500
+                detail: No se pudo completar la operación. Intente nuevamente.
+                instance: /api/v1/propuestas/84
+                codigo: ERROR_INTERNO
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '503':
+          description: El servicio está caído, no respondió en el tiempo límite o su cortocircuito está abierto
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Service Unavailable
+                status: 503
+                detail: El servicio requerido no está disponible.
+                instance: /api/v1/propuestas/84
+                codigo: SERVICIO_NO_DISPONIBLE
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+      x-estado: implementado
+      x-historias:
+      - HU-02
+  /api/v1/propuestas/{id}/decision:
+    put:
+      tags:
+      - Propuestas
+      summary: Registrar la decisión de la comisión
+      description: El coordinador decide sobre una propuesta ENVIADA o EN_REVISION. Para rechazarla debe indicar
+        el motivo. Un segundo intento sobre una propuesta cerrada produce 409.
+      operationId: decidirPropuesta
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identificador de la propuesta
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        example: 84
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PeticionDecision'
+            example:
+              decision: RECHAZADA
+              observaciones: Falta precisar qué equipos se van a incluir en el piloto.
+      responses:
+        '200':
+          description: Decisión registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropuestaResumen'
+              example:
+                id: 84
+                titulo: Seguimiento de préstamos de equipos en los laboratorios de la UTEQ
+                estado: RECHAZADA
+                fechaEnvio: '2026-12-05'
+                idEstudiante: 31
+                idTutor: 12
+        '400':
+          description: Falta la decisión o se rechazó sin observaciones
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Bad Request
+                status: 400
+                detail: Un rechazo requiere observaciones.
+                instance: /api/v1/propuestas/84/decision
+                codigo: OBSERVACIONES_OBLIGATORIAS
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '401':
+          description: Falta el JWT, está vencido o su firma no es válida. Lo responde el gateway antes de llegar
+            al servicio
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Unauthorized
+                status: 401
+                detail: El token de acceso falta o ha caducado.
+                instance: /api/v1/propuestas/84/decision
+                codigo: NO_AUTENTICADO
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '403':
+          description: El JWT es válido, pero el rol o el usuario no puede hacer esta operación (RNF-08)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Forbidden
+                status: 403
+                detail: El rol autenticado no puede realizar esta operación.
+                instance: /api/v1/propuestas/84/decision
+                codigo: SIN_PERMISO
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '404':
+          description: No existe la propuesta
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Not Found
+                status: 404
+                detail: No se encontró el recurso solicitado.
+                instance: /api/v1/propuestas/84/decision
+                codigo: PROPUESTA_NO_ENCONTRADA
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '409':
+          description: La propuesta ya fue decidida u otra persona la modificó al mismo tiempo
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Conflict
+                status: 409
+                detail: La propuesta ya fue decidida u otra persona la modificó al mismo tiempo
+                instance: /api/v1/propuestas/84/decision
+                codigo: ESTADO_NO_PERMITE_DECISION
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '500':
+          description: El servicio encontró un fallo inesperado.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Internal Server Error
+                status: 500
+                detail: No se pudo completar la operación. Intente nuevamente.
+                instance: /api/v1/propuestas/84/decision
+                codigo: ERROR_INTERNO
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '503':
+          description: El servicio está caído, no respondió en el tiempo límite o su cortocircuito está abierto
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Service Unavailable
+                status: 503
+                detail: El servicio requerido no está disponible.
+                instance: /api/v1/propuestas/84/decision
+                codigo: SERVICIO_NO_DISPONIBLE
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+      x-estado: implementado
+      x-historias:
+      - HU-02
+  /api/v1/propuestas/temas:
+    post:
+      tags:
+      - Temas
+      summary: Registrar el tema del estudiante
+      description: El estudiante presenta su tema dentro del periodo habilitado. Su identidad se toma del JWT.
+      operationId: registrarTema
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NuevoTema'
+            example:
+              tema: Seguimiento de préstamos de equipos en los laboratorios de la UTEQ
+              periodo: 2026-2027
+      responses:
+        '201':
+          description: Tema registrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tema'
+              example:
+                id: 26
+                tema: Seguimiento de préstamos de equipos en los laboratorios de la UTEQ
+                estado: PENDIENTE
+                idEstudiante: 31
+                periodo: 2026-2027
+                observaciones: null
+                fechaRegistro: '2026-12-01T09:15:00-05:00'
+          headers:
+            Location:
+              description: Ruta del recurso creado
+              schema:
+                type: string
+                example: /api/v1/propuestas/temas/26
+        '400':
+          description: Faltan datos o tienen un formato incorrecto
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Bad Request
+                status: 400
+                detail: La solicitud contiene un valor no válido.
+                instance: /api/v1/propuestas/temas
+                codigo: DATOS_INVALIDOS
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '401':
+          description: Falta el JWT, está vencido o su firma no es válida. Lo responde el gateway antes de llegar
+            al servicio
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Unauthorized
+                status: 401
+                detail: El token de acceso falta o ha caducado.
+                instance: /api/v1/propuestas/temas
+                codigo: NO_AUTENTICADO
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '403':
+          description: El JWT es válido, pero el rol o el usuario no puede hacer esta operación (RNF-08)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Forbidden
+                status: 403
+                detail: El rol autenticado no puede realizar esta operación.
+                instance: /api/v1/propuestas/temas
+                codigo: SIN_PERMISO
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '404':
+          description: La ruta solicitada no existe en el gateway.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Not Found
+                status: 404
+                detail: No existe la ruta solicitada en el gateway.
+                instance: /api/v1/propuestas/temas-desconocida
+                codigo: RUTA_NO_ENCONTRADA
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '409':
+          description: Fuera de las fechas del cronograma
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Conflict
+                status: 409
+                detail: Fuera de las fechas del cronograma
+                instance: /api/v1/propuestas/temas
+                codigo: FUERA_DE_CRONOGRAMA
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '500':
+          description: El servicio encontró un fallo inesperado.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Internal Server Error
+                status: 500
+                detail: No se pudo completar la operación. Intente nuevamente.
+                instance: /api/v1/propuestas/temas
+                codigo: ERROR_INTERNO
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '503':
+          description: El servicio está caído, no respondió en el tiempo límite o su cortocircuito está abierto
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Service Unavailable
+                status: 503
+                detail: El servicio requerido no está disponible.
+                instance: /api/v1/propuestas/temas
+                codigo: SERVICIO_NO_DISPONIBLE
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+      x-estado: diseñado
+      x-historias:
+      - HU-12
+    get:
+      tags:
+      - Temas
+      summary: Consultar la bandeja de temas pendientes
+      description: El estudiante consulta sus temas y la comisión revisa su bandeja. La primera página es 1. Sin
+        coincidencias, contenido es una lista vacía.
+      operationId: listarTemas
+      parameters:
+      - name: estado
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/EstadoTema'
+        example: PENDIENTE
+      - $ref: '#/components/parameters/Pagina'
+      - $ref: '#/components/parameters/Tamano'
+      responses:
+        '200':
+          description: Una página de temas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaTemas'
+              example:
+                contenido:
+                - id: 26
+                  tema: Seguimiento de préstamos de equipos en los laboratorios de la UTEQ
+                  estado: PENDIENTE
+                  idEstudiante: 31
+                  periodo: 2026-2027
+                  observaciones: null
+                  fechaRegistro: '2026-12-01T09:15:00-05:00'
+                pagina: 1
+                tamano: 10
+                totalElementos: 1
+                totalPaginas: 1
+        '400':
+          description: Faltan datos o tienen un formato incorrecto
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Bad Request
+                status: 400
+                detail: El número de página debe ser mayor o igual que 1.
+                instance: /api/v1/propuestas/temas
+                codigo: DATOS_INVALIDOS
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '401':
+          description: Falta el JWT, está vencido o su firma no es válida. Lo responde el gateway antes de llegar
+            al servicio
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Unauthorized
+                status: 401
+                detail: El token de acceso falta o ha caducado.
+                instance: /api/v1/propuestas/temas
+                codigo: NO_AUTENTICADO
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '404':
+          description: La ruta solicitada no existe en el gateway.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Not Found
+                status: 404
+                detail: No existe la ruta solicitada en el gateway.
+                instance: /api/v1/propuestas/temas-desconocida
+                codigo: RUTA_NO_ENCONTRADA
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '500':
+          description: El servicio encontró un fallo inesperado.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Internal Server Error
+                status: 500
+                detail: No se pudo completar la operación. Intente nuevamente.
+                instance: /api/v1/propuestas/temas
+                codigo: ERROR_INTERNO
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '503':
+          description: El servicio está caído, no respondió en el tiempo límite o su cortocircuito está abierto
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Service Unavailable
+                status: 503
+                detail: El servicio requerido no está disponible.
+                instance: /api/v1/propuestas/temas
+                codigo: SERVICIO_NO_DISPONIBLE
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+      x-estado: diseñado
+      x-historias:
+      - HU-12
+  /api/v1/propuestas/temas/{id}/decision:
+    put:
+      tags:
+      - Temas
+      summary: Aprobar el tema para preparar el anteproyecto
+      description: La comisión acepta o rechaza un tema pendiente. La entrada APROBADA deja el tema en estado APROBADO.
+        Rechazar exige una observación.
+      operationId: decidirTema
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          example: 7
+        example: 26
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PeticionDecision'
+            example:
+              decision: APROBADA
+              observaciones: null
+      responses:
+        '200':
+          description: Decisión registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tema'
+              example:
+                id: 26
+                tema: Seguimiento de préstamos de equipos en los laboratorios de la UTEQ
+                estado: APROBADO
+                idEstudiante: 31
+                periodo: 2026-2027
+                observaciones: null
+                fechaRegistro: '2026-12-01T09:15:00-05:00'
+        '400':
+          description: Faltan datos o tienen un formato incorrecto
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Bad Request
+                status: 400
+                detail: Un rechazo requiere observaciones.
+                instance: /api/v1/propuestas/temas/26/decision
+                codigo: DATOS_INVALIDOS
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '401':
+          description: Falta el JWT, está vencido o su firma no es válida. Lo responde el gateway antes de llegar
+            al servicio
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Unauthorized
+                status: 401
+                detail: El token de acceso falta o ha caducado.
+                instance: /api/v1/propuestas/temas/26/decision
+                codigo: NO_AUTENTICADO
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '403':
+          description: El JWT es válido, pero el rol o el usuario no puede hacer esta operación (RNF-08)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Forbidden
+                status: 403
+                detail: El rol autenticado no puede realizar esta operación.
+                instance: /api/v1/propuestas/temas/26/decision
+                codigo: SIN_PERMISO
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '404':
+          description: No existe el tema
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Not Found
+                status: 404
+                detail: No se encontró el recurso solicitado.
+                instance: /api/v1/propuestas/temas/26/decision
+                codigo: TEMA_NO_ENCONTRADO
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '409':
+          description: El tema ya fue decidido
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Conflict
+                status: 409
+                detail: El tema ya fue decidido
+                instance: /api/v1/propuestas/temas/26/decision
+                codigo: ESTADO_NO_PERMITE_DECISION
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '500':
+          description: El servicio encontró un fallo inesperado.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Internal Server Error
+                status: 500
+                detail: No se pudo completar la operación. Intente nuevamente.
+                instance: /api/v1/propuestas/temas/26/decision
+                codigo: ERROR_INTERNO
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+        '503':
+          description: El servicio está caído, no respondió en el tiempo límite o su cortocircuito está abierto
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: about:blank
+                title: Service Unavailable
+                status: 503
+                detail: El servicio requerido no está disponible.
+                instance: /api/v1/propuestas/temas/26/decision
+                codigo: SERVICIO_NO_DISPONIBLE
+                fecha: '2026-12-05T11:30:00-05:00'
+                errores: []
+      x-estado: diseñado
+      x-historias:
+      - HU-12
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT RS256 emitido por ms-usuarios en /api/v1/auth/login. Lleva sub (id), rol y correo. Dura como
+        máximo 60 minutos.
+  parameters:
+    Pagina:
+      name: pagina
+      in: query
+      required: false
+      description: Número de página, empieza en 1
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+      example: 1
+    Tamano:
+      name: tamano
+      in: query
+      required: false
+      description: Elementos por página
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+      example: 10
+  schemas:
+    EstadoPropuesta:
+      type: string
+      enum:
+      - ENVIADA
+      - EN_REVISION
+      - APROBADA
+      - RECHAZADA
+      example: ENVIADA
+    PaginaPropuestas:
+      type: object
+      required:
+      - contenido
+      - pagina
+      - tamano
+      - totalElementos
+      - totalPaginas
+      properties:
+        contenido:
+          type: array
+          items:
+            $ref: '#/components/schemas/PropuestaResumen'
+        pagina:
+          type: integer
+          example: 1
+        tamano:
+          type: integer
+          example: 20
+        totalElementos:
+          type: integer
+          format: int64
+          example: 1
+        totalPaginas:
+          type: integer
+          example: 1
+    PropuestaResumen:
+      type: object
+      required:
+      - id
+      - titulo
+      - estado
+      - fechaEnvio
+      - idEstudiante
+      - idTutor
+      properties:
+        id:
+          type: integer
+          format: int64
+        titulo:
+          type: string
+        estado:
+          $ref: '#/components/schemas/EstadoPropuesta'
+        fechaEnvio:
+          type: string
+          format: date
+        idEstudiante:
+          type: integer
+          format: int64
+        idTutor:
+          type: integer
+          format: int64
+    Problema:
+      type: object
+      description: Formato único de error (RFC 9457, application/problem+json) en el gateway y en todos los servicios.
+      required:
+      - type
+      - title
+      - status
+      - detail
+      - instance
+      - codigo
+      - fecha
+      - errores
+      properties:
+        type:
+          type: string
+          example: about:blank
+        title:
+          type: string
+          example: Not Found
+        status:
+          type: integer
+          example: 404
+        detail:
+          type: string
+          description: Texto para mostrar al usuario
+          example: No existe la propuesta 999
+        instance:
+          type: string
+          description: Ruta que pidió el usuario
+          example: /api/v1/propuestas/999
+        codigo:
+          type: string
+          description: Código estable que la aplicación web reconoce sin leer el texto
+          example: PROPUESTA_NO_ENCONTRADA
+        fecha:
+          type: string
+          format: date-time
+          example: '2026-12-04T10:15:00-05:00'
+        errores:
+          type: array
+          description: Un elemento por cada campo inválido; vacío si el error no es de un campo
+          items:
+            type: object
+            required:
+            - campo
+            - mensaje
+            properties:
+              campo:
+                type: string
+                example: titulo
+              mensaje:
+                type: string
+                example: debe tener entre 10 y 250 caracteres
+    NuevaPropuesta:
+      type: object
+      required:
+      - titulo
+      - resumen
+      - idTutor
+      properties:
+        titulo:
+          type: string
+          minLength: 10
+          maxLength: 250
+        resumen:
+          type: string
+          maxLength: 2000
+          minLength: 1
+        idTutor:
+          type: integer
+          format: int64
+          minimum: 1
+    PropuestaDetalle:
+      type: object
+      required:
+      - id
+      - titulo
+      - resumen
+      - estado
+      - fechaEnvio
+      - estudiante
+      - tutor
+      - datosUsuarioDesde
+      properties:
+        id:
+          type: integer
+          format: int64
+        titulo:
+          type: string
+        resumen:
+          type: string
+        estado:
+          $ref: '#/components/schemas/EstadoPropuesta'
+        fechaEnvio:
+          type: string
+          format: date
+        estudiante:
+          type: object
+          allOf:
+          - $ref: '#/components/schemas/UsuarioResumen'
+          nullable: true
+        tutor:
+          type: object
+          allOf:
+          - $ref: '#/components/schemas/UsuarioResumen'
+          nullable: true
+        observaciones:
+          type: string
+          nullable: true
+        fechaDecision:
+          type: string
+          format: date-time
+          nullable: true
+        datosUsuarioDesde:
+          type: string
+          enum:
+          - ms-usuarios
+          - cache
+          description: cache = ms-usuarios no respondió y se usó la copia guardada (hasta 10 minutos)
+    UsuarioResumen:
+      type: object
+      required:
+      - id
+      - nombres
+      - correo
+      - rol
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 10
+        nombres:
+          type: string
+          example: Carlos Alberto Ruiz León
+        correo:
+          type: string
+          format: email
+          example: cruiz@uteq.example
+        rol:
+          $ref: '#/components/schemas/Rol'
+    Rol:
+      type: string
+      enum:
+      - ESTUDIANTE
+      - DOCENTE
+      - COORDINADOR
+      - ADMINISTRADOR
+      example: DOCENTE
+    PeticionDecision:
+      type: object
+      required:
+      - decision
+      properties:
+        decision:
+          type: string
+          enum:
+          - APROBADA
+          - RECHAZADA
+        observaciones:
+          type: string
+          maxLength: 1000
+          nullable: true
+          description: Obligatorias si la decisión es RECHAZADA
+    NuevoTema:
+      type: object
+      required:
+      - tema
+      - periodo
+      properties:
+        tema:
+          type: string
+          minLength: 10
+          maxLength: 250
+        periodo:
+          type: string
+          example: 2026-2027
+    Tema:
+      type: object
+      required:
+      - id
+      - tema
+      - estado
+      - idEstudiante
+      - periodo
+      - fechaRegistro
+      properties:
+        id:
+          type: integer
+          format: int64
+        tema:
+          type: string
+        estado:
+          $ref: '#/components/schemas/EstadoTema'
+        idEstudiante:
+          type: integer
+          format: int64
+        periodo:
+          type: string
+        observaciones:
+          type: string
+          nullable: true
+        fechaRegistro:
+          type: string
+          format: date-time
+    EstadoTema:
+      type: string
+      enum:
+      - PENDIENTE
+      - APROBADO
+      - RECHAZADO
+    PaginaTemas:
+      type: object
+      required:
+      - contenido
+      - pagina
+      - tamano
+      - totalElementos
+      - totalPaginas
+      properties:
+        contenido:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tema'
+        pagina:
+          type: integer
+          example: 1
+        tamano:
+          type: integer
+          example: 20
+        totalElementos:
+          type: integer
+          format: int64
+          example: 1
+        totalPaginas:
+          type: integer
+          example: 1
