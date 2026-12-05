@@ -1,0 +1,155 @@
+# API Gateway de SIC-UTEQ. La tabla de rutas de esta configuración es la misma de la sección
+# "API Gateway" del documento y la de api/openapi.yaml.
+server:
+  port: ${GATEWAY_PORT:8080}
+
+spring:
+  application:
+    name: api-gateway
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 500ms
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${USUARIOS_URL:http://localhost:8081}/api/v1/auth/jwks
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 2000   # ms para abrir la conexión con el servicio
+            response-timeout: 5s    # tiempo máximo para recibir la respuesta
+          routes:
+            # Inicio de sesión y renovación: públicos, con límite por IP contra intentos repetidos.
+            - id: auth
+              uri: ${USUARIOS_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/v1/auth/login,/api/v1/auth/renovar
+                - Method=POST
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@ipKeyResolver}"
+                    redis-rate-limiter.replenishRate: 5
+                    redis-rate-limiter.burstCapacity: 10
+                - name: CircuitBreaker
+                  args:
+                    name: usuarios
+                    fallbackUri: forward:/fallback/usuarios
+
+            - id: usuarios
+              uri: ${USUARIOS_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/v1/usuarios/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 20
+                    redis-rate-limiter.burstCapacity: 40
+                - name: CircuitBreaker
+                  args:
+                    name: usuarios
+                    fallbackUri: forward:/fallback/usuarios
+
+            - id: propuestas
+              uri: ${PROPUESTAS_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/v1/propuestas/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 20
+                    redis-rate-limiter.burstCapacity: 40
+                - name: CircuitBreaker
+                  args:
+                    name: propuestas
+                    fallbackUri: forward:/fallback/propuestas
+
+            # Subidas de PDF: límite más bajo por usuario porque cada petición pesa hasta 10 MB (RNF-02).
+            - id: documentos
+              uri: ${DOCUMENTOS_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/v1/documentos/**,/api/v1/tutorias/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 2
+                    redis-rate-limiter.burstCapacity: 5
+                - name: CircuitBreaker
+                  args:
+                    name: documentos
+                    fallbackUri: forward:/fallback/documentos
+
+            - id: evaluacion
+              uri: ${EVALUACION_URL:http://localhost:8084}
+              predicates:
+                - Path=/api/v1/sustentaciones/**,/api/v1/actas/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 20
+                    redis-rate-limiter.burstCapacity: 40
+                - name: CircuitBreaker
+                  args:
+                    name: evaluacion
+                    fallbackUri: forward:/fallback/evaluacion
+
+            - id: notificaciones
+              uri: ${NOTIFICACIONES_URL:http://localhost:8085}
+              predicates:
+                - Path=/api/v1/notificaciones/**
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: notificaciones
+                    fallbackUri: forward:/fallback/notificaciones
+
+            # Avisos en vivo por WebSocket (I02 e I07 del modelo de comunicación).
+            - id: notificaciones-ws
+              uri: ${NOTIFICACIONES_WS_URL:ws://localhost:8085}
+              predicates:
+                - Path=/ws/**
+
+            # Lo que todavía no se migra sigue en uteq-export (ADR-001). Va al final: solo recibe
+            # lo que no coincidió con ninguna ruta anterior.
+            - id: legado
+              uri: ${LEGADO_URL:http://localhost:8090}
+              predicates:
+                - Path=/api/**
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: legado
+                    fallbackUri: forward:/fallback/legado
+
+# Cortocircuito de cada ruta: se abre si falla la mitad de las últimas 20 peticiones (mínimo 10),
+# queda abierto 20 s y luego deja pasar 5 de prueba. El TimeLimiter corta a los 6 s, un poco más que
+# el response-timeout, para que primero actúe el tiempo límite del cliente HTTP.
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 20
+        minimum-number-of-calls: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 20s
+        permitted-number-of-calls-in-half-open-state: 5
+  timelimiter:
+    configs:
+      default:
+        timeout-duration: 6s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
