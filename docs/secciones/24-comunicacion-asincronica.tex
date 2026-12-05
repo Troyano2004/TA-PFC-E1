@@ -1,0 +1,78 @@
+\section{Comunicación asincrónica}\label{sec:asincronica}
+
+El diseño usa RabbitMQ para los avisos (ADR-002), así que esta sección describe los eventos, su forma y qué pasa cuando un consumidor está caído. Las llamadas sincrónicas siguen siendo las de la tabla~\ref{tab:interacciones}.
+
+\subsection{Eventos, productores y consumidores}
+
+Todos los eventos se publican en el exchange \texttt{sic.eventos}, de tipo \emph{topic}, con la clave igual al tipo del evento. En E2 el único consumidor es ms-notificaciones, que recibe todo por la cola durable \texttt{notificaciones.eventos}. Si más adelante otro servicio necesita un evento, se le crea su propia cola con la clave que le interesa, sin tocar a los productores.
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}L{3.3cm}L{2.2cm}L{2.4cm}L{4.2cm}L{2.5cm}@{}}
+\caption{Eventos del sistema}\label{tab:eventos}\\
+\toprule
+Evento & Productor & Consumidor & Cuándo se publica & Historia \\
+\midrule
+\endfirsthead
+\toprule
+Evento & Productor & Consumidor & Cuándo se publica & Historia \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\texttt{tema.decidido} & ms-propuestas & ms-notificaciones & La comisión aprueba o rechaza un tema & HU-12 \\
+\texttt{propuesta.decidida} & ms-propuestas & ms-notificaciones & La comisión aprueba o rechaza una propuesta (ya funciona en la prueba de concepto) & HU-02, HU-03 \\
+\texttt{documento.enviado} & ms-documentos & ms-notificaciones & El estudiante sube una versión & HU-05, HU-10 \\
+\texttt{documento.observado} & ms-documentos & ms-notificaciones & El director pide correcciones o un habilitante es inválido & HU-08 \\
+\texttt{documento.aprobado} & ms-documentos & ms-notificaciones & El director aprueba o la coordinación valida & HU-08 \\
+\texttt{tutoria.planificada} & ms-documentos & ms-notificaciones & El director agenda una tutoría & HU-13 \\
+\texttt{sustentacion.agendada} & ms-evaluacion & ms-notificaciones & Se registra la resolución con tribunal y fecha & HU-09 \\
+\texttt{acta.generada} & ms-evaluacion & ms-notificaciones & Se genera el acta de calificación & HU-07 \\
+\end{longtable}
+\endgroup
+
+\subsection{Esquema de los eventos}
+
+Todos los eventos comparten cuatro campos y agregan los suyos. \texttt{idEvento} es un UUID que el consumidor guarda para descartar repetidos, \texttt{tipo} es la misma clave de enrutamiento, \texttt{version} permite cambiar la forma del evento sin romper a quien lo consume, y \texttt{ocurridoEn} es la hora del cambio con zona horaria. El mensaje viaja como JSON en UTF-8, con el \texttt{messageId} de AMQP igual a \texttt{idEvento} y en modo persistente. Este es \texttt{propuesta.decidida}, tal como lo publica ms-propuestas:
+
+\begin{lstlisting}[language=json]
+{"idEvento": "6f1c2a9e-4b7d-4e0a-9c1f-2d8e5b3a7c10", "tipo": "propuesta.decidida", "version": 1,
+ "ocurridoEn": "2026-12-04T10:16:00-05:00",
+ "idPropuesta": 3, "idEstudiante": 3, "idTutor": 10, "decision": "RECHAZADA",
+ "observaciones": "El alcance no corresponde a un trabajo de titulación", "decididaPor": 20}
+\end{lstlisting}
+
+La tabla~\ref{tab:esquemas} da los campos propios del resto. Ningún evento lleva calificaciones ni documentos adjuntos, como pide el criterio de HU-03 de no exponer información sensible en los avisos: lleva identificadores, y quien necesita el detalle lo pide al dueño con su JWT.
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}L{3.4cm}L{11.2cm}@{}}
+\caption{Campos propios de cada evento (además de idEvento, tipo, version y ocurridoEn)}\label{tab:esquemas}\\
+\toprule
+Evento & Campos \\
+\midrule
+\endfirsthead
+\toprule
+Evento & Campos \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\texttt{tema.decidido} & \texttt{idTema}, \texttt{idEstudiante}, \texttt{decision}, \texttt{observaciones}, \texttt{decididoPor} \\
+\texttt{documento.enviado} & \texttt{idDocumento}, \texttt{idPropuesta}, \texttt{tipo}, \texttt{version}, \texttt{fechaRecepcion}, \texttt{idEstudiante}, \texttt{idDirector} \\
+\texttt{documento.observado} y \texttt{documento.aprobado} & \texttt{idDocumento}, \texttt{idPropuesta}, \texttt{resultado}, \texttt{idEstudiante}, \texttt{revisadoPor} \\
+\texttt{tutoria.planificada} & \texttt{idTutoria}, \texttt{idPropuesta}, \texttt{fecha}, \texttt{hora}, \texttt{modalidad}, \texttt{idEstudiante}, \texttt{idDirector} \\
+\texttt{sustentacion.agendada} & \texttt{idSustentacion}, \texttt{idPropuesta}, \texttt{fecha}, \texttt{lugar}, \texttt{modalidad}, \texttt{idEstudiante}, \texttt{idsTribunal} \\
+\texttt{acta.generada} & \texttt{idActa}, \texttt{idSustentacion}, \texttt{idEstudiante}, \texttt{version} \\
+\end{longtable}
+\endgroup
+
+\subsection{Qué pasa si algo está caído}
+
+\paragraph{El consumidor está caído.} La cola \texttt{notificaciones.eventos} es durable y la declara también cada productor al arrancar, así que existe aunque ms-notificaciones nunca haya arrancado. Los mensajes son persistentes y se quedan en la cola, en el volumen de RabbitMQ, hasta que el consumidor vuelve y los confirma. En la prueba de concepto ms-notificaciones todavía no existe y esto se ve en la consola de RabbitMQ (\url{http://localhost:15672}): cada decisión agrega un mensaje en espera a la cola.
+
+\paragraph{El consumidor falla al procesar.} El consumidor confirma el mensaje solo después de guardar el aviso. Si se cae antes, RabbitMQ lo vuelve a entregar. Si un mensaje falla tres veces (un JSON que no se puede leer, por ejemplo), se rechaza y pasa a \texttt{notificaciones.eventos.fallidos} por el exchange de mensajes fallidos, en lugar de bloquear la cola o perderse. Como RabbitMQ entrega al menos una vez, el consumidor guarda los \texttt{idEvento} procesados y descarta los repetidos.
+
+\paragraph{RabbitMQ está caído.} El productor no publica directo: guarda el evento en su tabla \texttt{evento\_saliente} en la misma transacción que el cambio de estado (ADR-004). Un proceso revisa la tabla cada 2~s, publica lo pendiente y lo marca como publicado solo cuando RabbitMQ confirma que lo recibió. Con el broker detenido, la comisión puede seguir decidiendo; los eventos esperan en la tabla y salen solos cuando RabbitMQ vuelve. Esto se muestra en el video con \texttt{docker compose stop rabbitmq}.
