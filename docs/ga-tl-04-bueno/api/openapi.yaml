@@ -1,0 +1,650 @@
+openapi: 3.0.3
+info:
+  title: SIC-UTEQ - API de ms-propuestas
+  version: 1.0.0
+  description: |
+    Contrato del microservicio ms-propuestas de SIC-UTEQ, el sistema distribuido de gestión de la
+    Unidad de Integración Curricular de la UTEQ. Este servicio atiende el inicio del proceso de
+    titulación: el estudiante registra su tema, la comisión formativa lo aprueba o lo rechaza, el
+    estudiante carga la propuesta en PDF y la comisión toma la decisión final (HU-12, HU-01 y HU-02).
+
+    Todas las rutas entran por el API Gateway con el prefijo `/api/v1/propuestas` (ADR-003) y exigen
+    un JWT emitido por ms-usuarios en la cabecera `Authorization: Bearer <token>` (RNF-08).
+
+    Ciclo de vida de una propuesta:
+    `TEMA_PENDIENTE` -> `TEMA_APROBADO` o `TEMA_RECHAZADO`;
+    `TEMA_APROBADO` -> `EN_REVISION` (al cargar el PDF);
+    `EN_REVISION` -> `APROBADA` o `RECHAZADA`.
+
+    Todos los errores usan el mismo cuerpo `application/problem+json` (RFC 9457), descrito en el
+    esquema `Error`.
+  contact:
+    name: Bueno Troya Erwin Daniel - Aplicaciones Distribuidas, 7.º B
+    url: https://github.com/Troyano2004/TA-PFC-E1
+servers:
+  - url: http://localhost:8080
+    description: API Gateway en el entorno local (docker compose)
+  - url: http://localhost:8082
+    description: ms-propuestas sin pasar por el gateway (solo para desarrollo)
+tags:
+  - name: Propuestas
+    description: Registro del tema, carga del PDF y consulta de propuestas
+  - name: Decisiones
+    description: Decisiones de la comisión formativa sobre el tema y la propuesta
+security:
+  - bearerAuth: []
+
+paths:
+  /api/v1/propuestas:
+    get:
+      tags: [Propuestas]
+      operationId: listarPropuestas
+      summary: Lista las propuestas de un periodo, paginadas
+      description: |
+        El estudiante solo ve sus propias propuestas. La comisión formativa y la coordinación ven
+        todas las del periodo. Se puede filtrar por estado.
+      parameters:
+        - $ref: '#/components/parameters/Periodo'
+        - name: estado
+          in: query
+          required: false
+          description: Filtra por estado de la propuesta.
+          schema:
+            $ref: '#/components/schemas/EstadoPropuesta'
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/Tamanio'
+        - $ref: '#/components/parameters/Orden'
+      responses:
+        '200':
+          description: Página de propuestas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaPropuestas'
+              example:
+                contenido:
+                  - id: 1
+                    titulo: Aplicación móvil para el seguimiento de prácticas preprofesionales
+                    estado: EN_REVISION
+                    periodo: 2026-2027
+                    estudiante:
+                      id: 1
+                      nombres: Andrea Paola Cedeño Mora
+                      correo: acedeno@uteq.edu.ec
+                    fechaRegistro: '2026-11-03T09:15:00-05:00'
+                  - id: 2
+                    titulo: Sistema web de control de inventario para el Laboratorio de Biotecnología
+                    estado: TEMA_PENDIENTE
+                    periodo: 2026-2027
+                    estudiante:
+                      id: 2
+                      nombres: Luis Fernando Macías Vera
+                      correo: lmacias@uteq.edu.ec
+                    fechaRegistro: '2026-11-05T16:40:00-05:00'
+                pagina: 0
+                tamanio: 20
+                totalElementos: 2
+                totalPaginas: 1
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          description: El periodo académico indicado no existe.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                type: https://sic-uteq.example/errores/periodo-no-encontrado
+                title: Recurso no encontrado
+                status: 404
+                detail: No existe el periodo académico 2019-2020.
+                instance: /api/v1/propuestas
+                codigo: PERIODO_NO_ENCONTRADO
+                timestamp: '2026-12-03T10:21:07-05:00'
+                errores: []
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+    post:
+      tags: [Propuestas]
+      operationId: registrarTema
+      summary: Registra el tema de una nueva propuesta (HU-12)
+      description: |
+        Solo el rol ESTUDIANTE. El estudiante se toma del JWT. La propuesta nace en estado
+        `TEMA_PENDIENTE` y la comisión formativa la ve en su lista. Se rechaza fuera de las fechas
+        del cronograma académico (RB-03) o si el estudiante ya tiene una propuesta activa.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NuevoTema'
+            example:
+              titulo: Aplicación móvil para el seguimiento de prácticas preprofesionales
+              lineaInvestigacion: Desarrollo de software
+              problematica: >-
+                El seguimiento de las prácticas preprofesionales se hace con formularios en papel
+                y correos sueltos, por lo que la carrera no sabe a tiempo cuántas horas lleva
+                registradas cada estudiante.
+              objetivoGeneral: >-
+                Desarrollar una aplicación móvil que registre y valide las horas de prácticas
+                preprofesionales de los estudiantes de Ingeniería de Software.
+              tutorId: 10
+              periodo: 2026-2027
+      responses:
+        '201':
+          description: Tema registrado. La cabecera Location apunta a la propuesta creada.
+          headers:
+            Location:
+              description: Ruta de la propuesta creada.
+              schema:
+                type: string
+                example: /api/v1/propuestas/1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Propuesta'
+              example:
+                id: 1
+                titulo: Aplicación móvil para el seguimiento de prácticas preprofesionales
+                lineaInvestigacion: Desarrollo de software
+                problematica: >-
+                  El seguimiento de las prácticas preprofesionales se hace con formularios en papel
+                  y correos sueltos, por lo que la carrera no sabe a tiempo cuántas horas lleva
+                  registradas cada estudiante.
+                objetivoGeneral: >-
+                  Desarrollar una aplicación móvil que registre y valide las horas de prácticas
+                  preprofesionales de los estudiantes de Ingeniería de Software.
+                estado: TEMA_PENDIENTE
+                periodo: 2026-2027
+                estudiante:
+                  id: 1
+                  nombres: Andrea Paola Cedeño Mora
+                  correo: acedeno@uteq.edu.ec
+                tutor:
+                  id: 10
+                  nombres: Carlos Alberto Ruiz León
+                  correo: cruiz@uteq.edu.ec
+                archivo: null
+                fechaRegistro: '2026-11-03T09:15:00-05:00'
+                fechaActualizacion: '2026-11-03T09:15:00-05:00'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          description: El tutor indicado no existe o no es docente.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                type: https://sic-uteq.example/errores/tutor-no-encontrado
+                title: Recurso no encontrado
+                status: 404
+                detail: No existe un docente con id 99.
+                instance: /api/v1/propuestas
+                codigo: TUTOR_NO_ENCONTRADO
+                timestamp: '2026-12-03T10:21:07-05:00'
+                errores: []
+        '409':
+          description: El estudiante ya tiene una propuesta activa o el cronograma no permite registrar temas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                type: https://sic-uteq.example/errores/fuera-de-cronograma
+                title: Conflicto con el estado actual
+                status: 409
+                detail: El registro de temas del periodo 2026-2027 cerró el 14 de noviembre de 2026.
+                instance: /api/v1/propuestas
+                codigo: FUERA_DE_CRONOGRAMA
+                timestamp: '2026-12-03T10:21:07-05:00'
+                errores: []
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+  /api/v1/propuestas/{propuestaId}:
+    parameters:
+      - $ref: '#/components/parameters/PropuestaId'
+    get:
+      tags: [Propuestas]
+      operationId: obtenerPropuesta
+      summary: Consulta una propuesta por su identificador
+      description: |
+        Devuelve la propuesta con los datos del estudiante y del tutor, que ms-propuestas pide a
+        ms-usuarios. ms-documentos usa esta ruta para confirmar que la propuesta está APROBADA
+        antes de aceptar el primer documento (interacción I10).
+      responses:
+        '200':
+          description: Propuesta encontrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Propuesta'
+              example:
+                id: 1
+                titulo: Aplicación móvil para el seguimiento de prácticas preprofesionales
+                lineaInvestigacion: Desarrollo de software
+                problematica: >-
+                  El seguimiento de las prácticas preprofesionales se hace con formularios en papel
+                  y correos sueltos, por lo que la carrera no sabe a tiempo cuántas horas lleva
+                  registradas cada estudiante.
+                objetivoGeneral: >-
+                  Desarrollar una aplicación móvil que registre y valide las horas de prácticas
+                  preprofesionales de los estudiantes de Ingeniería de Software.
+                estado: EN_REVISION
+                periodo: 2026-2027
+                estudiante:
+                  id: 1
+                  nombres: Andrea Paola Cedeño Mora
+                  correo: acedeno@uteq.edu.ec
+                tutor:
+                  id: 10
+                  nombres: Carlos Alberto Ruiz León
+                  correo: cruiz@uteq.edu.ec
+                archivo:
+                  nombre: propuesta-cedeno-mora.pdf
+                  tamanioBytes: 1843200
+                  sha256: 9f2c4b1e7a0d3c58e6b21f4a9d7c0e3b5a8f1d2c6e4b7a9d0c3f5e8a1b2d4c6e
+                  fechaCarga: '2026-11-10T11:02:45-05:00'
+                fechaRegistro: '2026-11-03T09:15:00-05:00'
+                fechaActualizacion: '2026-11-10T11:02:45-05:00'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/PropuestaNoEncontrada'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Token de acceso emitido por ms-usuarios en `POST /api/v1/auth/login`. Lleva el id del
+        usuario y su rol (ESTUDIANTE, DOCENTE, COMISION o COORDINADOR). El gateway valida la firma
+        y la expiración antes de enviar la petición a ms-propuestas.
+
+  parameters:
+    PropuestaId:
+      name: propuestaId
+      in: path
+      required: true
+      description: Identificador numérico de la propuesta.
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+        example: 1
+    Periodo:
+      name: periodo
+      in: query
+      required: true
+      description: Periodo académico, con el formato AAAA-AAAA.
+      schema:
+        type: string
+        pattern: '^[0-9]{4}-[0-9]{4}$'
+        example: 2026-2027
+    Pagina:
+      name: page
+      in: query
+      required: false
+      description: Número de página, empezando en 0.
+      schema:
+        type: integer
+        format: int32
+        minimum: 0
+        default: 0
+    Tamanio:
+      name: size
+      in: query
+      required: false
+      description: Elementos por página (máximo 100).
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 20
+    Orden:
+      name: sort
+      in: query
+      required: false
+      description: Campo y sentido del orden, por ejemplo `fechaRegistro,desc`.
+      schema:
+        type: string
+        pattern: '^(fechaRegistro|titulo|estado),(asc|desc)$'
+        default: fechaRegistro,desc
+
+  responses:
+    SolicitudInvalida:
+      description: La solicitud tiene parámetros o campos inválidos.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            type: https://sic-uteq.example/errores/validacion
+            title: Solicitud inválida
+            status: 400
+            detail: La solicitud tiene 2 campos con errores.
+            instance: /api/v1/propuestas
+            codigo: VALIDACION
+            timestamp: '2026-12-03T10:21:07-05:00'
+            errores:
+              - campo: titulo
+                mensaje: debe tener entre 10 y 200 caracteres
+              - campo: periodo
+                mensaje: debe tener el formato AAAA-AAAA
+    NoAutenticado:
+      description: Falta el token, está vencido o su firma no es válida.
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+            example: Bearer error="invalid_token"
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            type: https://sic-uteq.example/errores/no-autenticado
+            title: No autenticado
+            status: 401
+            detail: El token de acceso venció. Inicie sesión de nuevo.
+            instance: /api/v1/propuestas
+            codigo: TOKEN_INVALIDO
+            timestamp: '2026-12-03T10:21:07-05:00'
+            errores: []
+    SinPermiso:
+      description: El usuario está autenticado pero su rol no puede hacer esta operación.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            type: https://sic-uteq.example/errores/sin-permiso
+            title: Sin permiso
+            status: 403
+            detail: El rol DOCENTE no puede realizar esta operación.
+            instance: /api/v1/propuestas
+            codigo: ROL_NO_PERMITIDO
+            timestamp: '2026-12-03T10:21:07-05:00'
+            errores: []
+    PropuestaNoEncontrada:
+      description: No existe una propuesta con ese identificador.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            type: https://sic-uteq.example/errores/propuesta-no-encontrada
+            title: Recurso no encontrado
+            status: 404
+            detail: No existe la propuesta con id 999.
+            instance: /api/v1/propuestas/999
+            codigo: PROPUESTA_NO_ENCONTRADA
+            timestamp: '2026-12-03T10:21:07-05:00'
+            errores: []
+    ErrorInterno:
+      description: Error no controlado en el servidor.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            type: https://sic-uteq.example/errores/interno
+            title: Error interno
+            status: 500
+            detail: Ocurrió un error inesperado. Si persiste, indique el código de seguimiento a soporte.
+            instance: /api/v1/propuestas
+            codigo: ERROR_INTERNO
+            timestamp: '2026-12-03T10:21:07-05:00'
+            errores: []
+            seguimientoId: 7c1e9a52-3f4d-4b8e-9a61-2d0f5c8b7e34
+
+  schemas:
+    EstadoPropuesta:
+      type: string
+      description: Estado de la propuesta dentro del trámite.
+      enum: [TEMA_PENDIENTE, TEMA_APROBADO, TEMA_RECHAZADO, EN_REVISION, APROBADA, RECHAZADA]
+      example: EN_REVISION
+
+    UsuarioResumen:
+      type: object
+      description: Datos de un usuario que ms-propuestas obtiene de ms-usuarios.
+      required: [id, nombres, correo]
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        nombres:
+          type: string
+          example: Andrea Paola Cedeño Mora
+        correo:
+          type: string
+          format: email
+          example: acedeno@uteq.edu.ec
+
+    NuevoTema:
+      type: object
+      description: Datos que envía el estudiante para registrar su tema.
+      required: [titulo, lineaInvestigacion, problematica, objetivoGeneral, tutorId, periodo]
+      properties:
+        titulo:
+          type: string
+          minLength: 10
+          maxLength: 200
+          example: Aplicación móvil para el seguimiento de prácticas preprofesionales
+        lineaInvestigacion:
+          type: string
+          maxLength: 120
+          example: Desarrollo de software
+        problematica:
+          type: string
+          minLength: 50
+          maxLength: 2000
+          example: >-
+            El seguimiento de las prácticas preprofesionales se hace con formularios en papel y
+            correos sueltos, por lo que la carrera no sabe a tiempo cuántas horas lleva registradas
+            cada estudiante.
+        objetivoGeneral:
+          type: string
+          minLength: 20
+          maxLength: 500
+          example: >-
+            Desarrollar una aplicación móvil que registre y valide las horas de prácticas
+            preprofesionales de los estudiantes de Ingeniería de Software.
+        tutorId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Id del docente que el estudiante propone como tutor.
+          example: 10
+        periodo:
+          type: string
+          pattern: '^[0-9]{4}-[0-9]{4}$'
+          example: 2026-2027
+
+    ArchivoPropuesta:
+      type: object
+      nullable: true
+      description: |
+        Datos del PDF cargado. Es null mientras el estudiante no carga el PDF. El archivo se guarda
+        en el almacenamiento del servicio.
+      required: [nombre, tamanioBytes, sha256, fechaCarga]
+      properties:
+        nombre:
+          type: string
+          example: propuesta-cedeno-mora.pdf
+        tamanioBytes:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 10485760
+          example: 1843200
+        sha256:
+          type: string
+          description: Huella SHA-256 del archivo, en hexadecimal.
+          pattern: '^[a-f0-9]{64}$'
+          example: 9f2c4b1e7a0d3c58e6b21f4a9d7c0e3b5a8f1d2c6e4b7a9d0c3f5e8a1b2d4c6e
+        fechaCarga:
+          type: string
+          format: date-time
+          example: '2026-11-10T11:02:45-05:00'
+
+    PropuestaResumen:
+      type: object
+      required: [id, titulo, estado, periodo, estudiante, fechaRegistro]
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        titulo:
+          type: string
+          example: Aplicación móvil para el seguimiento de prácticas preprofesionales
+        estado:
+          $ref: '#/components/schemas/EstadoPropuesta'
+        periodo:
+          type: string
+          example: 2026-2027
+        estudiante:
+          $ref: '#/components/schemas/UsuarioResumen'
+        fechaRegistro:
+          type: string
+          format: date-time
+          example: '2026-11-03T09:15:00-05:00'
+
+    Propuesta:
+      type: object
+      required: [id, titulo, lineaInvestigacion, problematica, objetivoGeneral, estado, periodo,
+                 estudiante, tutor, fechaRegistro, fechaActualizacion]
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        titulo:
+          type: string
+          example: Aplicación móvil para el seguimiento de prácticas preprofesionales
+        lineaInvestigacion:
+          type: string
+          example: Desarrollo de software
+        problematica:
+          type: string
+        objetivoGeneral:
+          type: string
+        estado:
+          $ref: '#/components/schemas/EstadoPropuesta'
+        periodo:
+          type: string
+          example: 2026-2027
+        estudiante:
+          $ref: '#/components/schemas/UsuarioResumen'
+        tutor:
+          $ref: '#/components/schemas/UsuarioResumen'
+        archivo:
+          $ref: '#/components/schemas/ArchivoPropuesta'
+        fechaRegistro:
+          type: string
+          format: date-time
+          example: '2026-11-03T09:15:00-05:00'
+        fechaActualizacion:
+          type: string
+          format: date-time
+          example: '2026-11-10T11:02:45-05:00'
+
+    PaginaPropuestas:
+      type: object
+      required: [contenido, pagina, tamanio, totalElementos, totalPaginas]
+      properties:
+        contenido:
+          type: array
+          items:
+            $ref: '#/components/schemas/PropuestaResumen'
+        pagina:
+          type: integer
+          format: int32
+          example: 0
+        tamanio:
+          type: integer
+          format: int32
+          example: 20
+        totalElementos:
+          type: integer
+          format: int64
+          example: 2
+        totalPaginas:
+          type: integer
+          format: int32
+          example: 1
+
+    ErrorCampo:
+      type: object
+      required: [campo, mensaje]
+      properties:
+        campo:
+          type: string
+          example: titulo
+        mensaje:
+          type: string
+          example: debe tener entre 10 y 200 caracteres
+
+    Error:
+      type: object
+      description: |
+        Formato único de error de SIC-UTEQ, basado en Problem Details (RFC 9457). Lo devuelven
+        todos los endpoints con el tipo de contenido `application/problem+json`.
+      required: [type, title, status, detail, instance, codigo, timestamp, errores]
+      properties:
+        type:
+          type: string
+          format: uri
+          description: URI que identifica el tipo de error.
+          example: https://sic-uteq.example/errores/validacion
+        title:
+          type: string
+          description: Resumen corto del tipo de error.
+          example: Solicitud inválida
+        status:
+          type: integer
+          format: int32
+          description: Código HTTP, repetido en el cuerpo.
+          example: 400
+        detail:
+          type: string
+          description: Explicación para mostrar al usuario.
+          example: La solicitud tiene 2 campos con errores.
+        instance:
+          type: string
+          description: Ruta que produjo el error.
+          example: /api/v1/propuestas
+        codigo:
+          type: string
+          description: Código estable del error, pensado para que el frontend lo interprete.
+          example: VALIDACION
+        timestamp:
+          type: string
+          format: date-time
+          example: '2026-12-03T10:21:07-05:00'
+        errores:
+          type: array
+          description: Errores por campo. Vacío cuando el error no es de validación.
+          items:
+            $ref: '#/components/schemas/ErrorCampo'
+        seguimientoId:
+          type: string
+          format: uuid
+          description: Id para buscar el error en los logs. Solo aparece en los 500.
+          example: 7c1e9a52-3f4d-4b8e-9a61-2d0f5c8b7e34
