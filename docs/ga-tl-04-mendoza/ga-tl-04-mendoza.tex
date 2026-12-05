@@ -1,0 +1,73 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2cm]{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=*}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\newcommand{\pendiente}[1]{\textcolor{red}{\textbf{PENDIENTE:} #1}}
+
+\begin{document}
+\sloppy
+
+\begin{center}
+{\large\textbf{Universidad Técnica Estatal de Quevedo}}\\
+Facultad de Ciencias de la Computación y Diseño Digital · Ingeniería de Software\\
+Aplicaciones Distribuidas · Séptimo nivel, paralelo B · Docente: Ing. Gleiston Cicerón Guerrero Ulloa\\[6pt]
+{\Large\textbf{GA-TL-04: Contrato OpenAPI 3 del API REST de ms-propuestas}}\\[4pt]
+Mendoza Villarroel Elian Jossue (Líder de Desarrollo, grupo BMRZ) · PFC SIC-UTEQ · 5 de diciembre de 2026\\
+Repositorio: \url{https://github.com/Troyano2004/TA-PFC-E1}, carpeta \texttt{docs/ga-tl-04-mendoza/}
+\end{center}
+
+\section*{1. Servicio documentado}
+Se documenta \texttt{ms-propuestas}, el microservicio del proceso central del SIC-UTEQ: el estudiante registra su propuesta de titulación y la coordinación de carrera la aprueba o la rechaza. El contrato (\texttt{api/openapi.yaml}, OpenAPI 3.0.3) parte del código que ya existe en \texttt{src/ms-propuestas}: las rutas, los nombres de los campos y el formato de error son los mismos que responde el servicio, y se agrega la corrección de la propuesta (\texttt{PUT /api/v1/propuestas/\{id\}}) para implementarla en la PE-U2. La colección de Postman (\texttt{api/GA-TL-04-mendoza.postman\_collection.json}) se generó del mismo contrato, así que sus 33 ejemplos de respuesta coinciden con los del YAML; el entorno define \texttt{baseUrl} y \texttt{token}.
+
+\section*{2. Decisiones de diseño}
+\textbf{Nombres de recursos.} El recurso es \texttt{propuestas}, sustantivo en plural, y la operación la indica el verbo HTTP, no la ruta (no hay \texttt{/crearPropuesta}). La aprobación o el rechazo se modela como el subrecurso \texttt{/propuestas/\{id\}/decision}, en singular porque cada propuesta tiene una sola decisión; por eso usa \texttt{PUT} (reemplaza el estado completo de la decisión y repetirlo no crea otra). La versión va en la ruta (\texttt{/api/v1}), así el gateway puede enrutar una \texttt{v2} sin romper a los clientes actuales. El listado se pagina con \texttt{pagina} (desde 1) y \texttt{tamano} (1 a 100) y devuelve \texttt{totalElementos} y \texttt{totalPaginas}.
+
+\textbf{Códigos de estado.} \texttt{200} en consultas y actualizaciones; \texttt{201} con cabecera \texttt{Location} al registrar; \texttt{400} cuando el cuerpo o los parámetros no cumplen el esquema; \texttt{401} sin token o con token vencido o mal firmado (RNF-08); \texttt{403} cuando el token es válido pero el rol no puede hacer la operación o la propuesta es de otra persona; \texttt{404} cuando no existe la propuesta, el tutor o la página pedida; \texttt{409} para conflictos con el estado del negocio (propuesta activa repetida, propuesta ya en revisión o ya decidida); \texttt{500} para errores no previstos, y \texttt{503} cuando ms-usuarios no responde y no hay caché (RNF-05). Se separa 401 de 403 para que la aplicación web sepa si debe pedir un nuevo inicio de sesión o solo mostrar un aviso.
+
+\textbf{Formato de errores.} Todos los endpoints responden el mismo esquema \texttt{Problema}, basado en RFC~9457 (\texttt{application/problem+json}), con tres campos propios: \texttt{codigo} (por ejemplo \texttt{PROPUESTA\_NO\_ENCONTRADA}), estable para que el cliente decida sin leer el texto; \texttt{fecha}, con la zona de Ecuador, para cruzarla con los registros; y \texttt{errores}, una lista de \texttt{campo}/\texttt{mensaje} para marcar en el formulario cada dato inválido. Usar un estándar evita inventar un formato que cada servicio interprete distinto.
+
+\textbf{Seguridad.} El esquema \texttt{bearerJwt} (HTTP Bearer, formato JWT) se aplica de forma global, porque todas las rutas de ms-propuestas son de negocio. El id del usuario y su rol salen del token, nunca del cuerpo, así nadie puede registrar una propuesta a nombre de otro.
+
+\section*{3. Trazabilidad con los requisitos del PFC}
+{\small
+\begin{tabularx}{\linewidth}{@{}l l X l@{}}
+\toprule
+\textbf{Método} & \textbf{Ruta} & \textbf{Qué hace} & \textbf{Requisito} \\
+\midrule
+GET  & \texttt{/api/v1/propuestas} & Lista paginada según el rol, con filtro por estado & RF-02 (HU-02) \\
+POST & \texttt{/api/v1/propuestas} & El estudiante registra su propuesta con su tutor & RF-01 (HU-01) \\
+GET  & \texttt{/api/v1/propuestas/\{id\}} & Detalle con datos del estudiante y del tutor & RF-01, RF-02 \\
+PUT  & \texttt{/api/v1/propuestas/\{id\}} & El estudiante corrige su propuesta mientras está ENVIADA & RF-01 (HU-01) \\
+PUT  & \texttt{/api/v1/propuestas/\{id\}/decision} & La coordinación aprueba o rechaza con observaciones & RF-02 (HU-02) \\
+\bottomrule
+\end{tabularx}
+
+}
+
+Todas las rutas atienden además RNF-08 (401 sin JWT válido); la decisión publica el evento \texttt{propuesta.decidida} que usa RF-10 (HU-03, notificaciones).
+
+\section*{4. Validación}
+El contrato valida sin errores en Swagger Editor (\url{https://editor.swagger.io}). La captura con la fecha y la hora del sistema está en \texttt{evidencias/validacion-swagger-editor.png}.
+
+\section*{5. Aportes}
+Taller individual. Cada commit es del autor, con su cuenta \texttt{Elianmen123}:
+
+\begin{tabularx}{\linewidth}{@{}l X >{\raggedright\arraybackslash}p{4.2cm}@{}}
+\toprule
+\textbf{Integrante} & \textbf{Aporte} & \textbf{Commits} \\
+\midrule
+Mendoza Villarroel Elian Jossue & Contrato OpenAPI de ms-propuestas (5 endpoints, esquemas, JWT y formato de error), colección y entorno de Postman, captura de la validación y este documento & \texttt{86c25c4} (contrato), \texttt{8be2549} (Postman) y la confirmación que cierra el issue \#32 (captura y documento) \\
+\bottomrule
+\end{tabularx}
+
+\end{document}
