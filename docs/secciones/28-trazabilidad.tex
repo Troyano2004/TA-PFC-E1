@@ -1,0 +1,49 @@
+\section{Matriz de trazabilidad}\label{sec:trazabilidad}
+
+La tabla~\ref{tab:trazabilidad} une cada requisito funcional de la entrega~1 con su historia, el servicio que lo atiende y los endpoints y eventos que lo implementan. Las rutas son las de \path{api/openapi.yaml} sin el prefijo \path{/api/v1}. El asterisco identifica las operaciones marcadas como implementadas en el YAML. En RF-01, el prototipo recibe el título, el resumen y el tutor en JSON; la carga del PDF corresponde a la siguiente etapa.
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}L{1.2cm}L{1.3cm}L{2.3cm}L{6.4cm}L{3.4cm}@{}}
+\caption{Requisitos, servicios, endpoints y eventos}\label{tab:trazabilidad}\\
+\toprule
+Req. & Historia & Servicio & Endpoints & Eventos \\
+\midrule
+\endfirsthead
+\toprule
+Req. & Historia & Servicio & Endpoints & Eventos \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+RF-01 & HU-01 & ms-propuestas & \texttt{POST} \path|/propuestas|*, \texttt{GET} \path|/propuestas/{id}|* & -- \\
+RF-02 & HU-02 & ms-propuestas & \texttt{GET} \path|/propuestas|*, \texttt{PUT} \path|/propuestas/{id}/decision|* & \texttt{propuesta.\allowbreak decidida} \\
+RF-03 & HU-09 & ms-evaluacion & \texttt{POST} \path|/sustentaciones| & \texttt{sustentacion.\allowbreak agendada} \\
+RF-04 & HU-10 & ms-documentos & \texttt{POST} \path|/documentos| (tipo \texttt{ANTEPROYECTO\_FINAL}), \texttt{PUT} \path|/documentos/{id}/revision| & \texttt{documento.\allowbreak enviado} \\
+RF-05 & HU-04 & ms-documentos & \texttt{GET} \path|/tutorias|, \texttt{PUT} \path|/tutorias/{id}/acta| & -- \\
+RF-05, RF-07 & HU-05 & ms-documentos & \texttt{POST} \path|/documentos|, \texttt{GET} \path|/documentos|, \texttt{GET} \path|/documentos/{id}|, \texttt{GET} \path|/documentos/{id}/comprobante| & \texttt{documento.\allowbreak enviado} \\
+RF-06 & HU-06 & ms-evaluacion & \texttt{GET} \path|/sustentaciones/{id}|, \texttt{POST} \path|/sustentaciones/{id}/calificaciones| & -- \\
+RF-08 & HU-07 & ms-evaluacion & \texttt{POST} \path|/actas|, \texttt{GET} \path|/actas/{id}| & \texttt{acta.\allowbreak generada} \\
+RF-09 & HU-08 & ms-documentos & \texttt{PUT} \path|/documentos/{id}/revision| (tipo \texttt{HABILITANTE}) & \texttt{documento.\allowbreak observado}, \texttt{documento.\allowbreak aprobado} \\
+RF-09 & HU-11 & ms-evaluacion & \texttt{POST} \path|/actas/{id}/legalizacion| & -- \\
+RF-10 & HU-03 & ms-notificaciones & \texttt{GET} \path|/notificaciones|, \texttt{PUT} \path|/notificaciones/{id}/leida|, WebSocket \path{/ws} & Consume todos \\
+RF-11 & HU-12 & ms-propuestas & \texttt{POST} \path|/propuestas/temas|, \texttt{GET} \path|/propuestas/temas|, \texttt{PUT} \path|/propuestas/temas/{id}/decision| & \texttt{tema.\allowbreak decidido} \\
+RF-12 & HU-13 & ms-documentos & \texttt{POST} \path|/tutorias|, \texttt{GET} \path|/tutorias| & \texttt{tutoria.\allowbreak planificada} \\
+RNF-08 & Todas & ms-usuarios & \texttt{POST} \path|/auth/login|*, \texttt{POST} \path|/auth/renovar|*, \texttt{GET} \path|/usuarios|*, \texttt{GET} \path|/usuarios/yo|*, \texttt{GET} \path|/usuarios/{id}|* & -- \\
+\end{longtable}
+\endgroup
+
+\subsection{Revisión de la matriz}
+
+Los doce requisitos funcionales tienen al menos un servicio y un endpoint. Las trece historias aparecen una sola vez como responsabilidad de un servicio; en E1 HU-09 estaba repartida entre dos y se corrigió (cambio C01). Los cinco servicios atienden al menos un requisito:
+
+\begin{itemize}
+  \item ms-propuestas: RF-01, RF-02 y RF-11.
+  \item ms-documentos: RF-04, RF-05, RF-07, RF-09 (habilitantes) y RF-12.
+  \item ms-evaluacion: RF-03, RF-06, RF-08 y RF-09 (legalización).
+  \item ms-notificaciones: RF-10.
+  \item ms-usuarios no tiene un requisito funcional propio, igual que en E1, porque ninguno habla de crear cuentas. Atiende RNF-08: es el único que emite el JWT y sin él ninguna historia puede comprobar quién hace la petición. Lo dejamos en la matriz para que ningún servicio quede sin requisito.
+\end{itemize}
+
+RF-09 aparece dos veces porque tiene dos partes: validar los documentos habilitantes, que hace ms-documentos, y verificar la autenticidad al legalizar, que hace ms-evaluacion con el SHA-256 que guardó ms-documentos al validar. Las 28 operaciones del contrato están en la tabla; ninguna existe sin una fila que la justifique.

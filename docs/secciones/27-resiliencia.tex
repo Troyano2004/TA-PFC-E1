@@ -1,0 +1,41 @@
+\section{Resiliencia}\label{sec:resiliencia}
+
+Para cada llamada crítica se define cuándo cortar la espera, si conviene reintentar y cómo responder ante fallos repetidos. La tabla documenta un tiempo límite, una regla de reintento y un cortocircuito (\emph{circuit breaker}), que deja de llamar a un servicio que falla seguido para no saturarlo y responde de inmediato. Los reintentos no son gratis. Aderaldo y Mendonça corrieron cientos de escenarios automáticos sobre una aplicación de microservicios en Kubernetes y encontraron que los parámetros de reintento cambian la tasa de éxito y la latencia de cola de forma distinta según el nivel de falla y la carga~\cite{aderaldo2026resiliencebench}. En el prototipo se pueden revisar las llamadas del gateway, la consulta de usuarios desde propuestas y la publicación en RabbitMQ. Las filas de ms-documentos y ms-evaluacion describen el diseño previsto para esos servicios.
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}L{2.6cm}L{2.7cm}L{2.6cm}L{3.3cm}L{3.4cm}@{}}
+\caption{Tiempos límite, reintentos y cortocircuito por llamada crítica}\label{tab:resiliencia}\\
+\toprule
+Llamada & Tiempo límite & Reintentos & Cortocircuito & Qué ve el usuario \\
+\midrule
+\endfirsthead
+\toprule
+Llamada & Tiempo límite & Reintentos & Cortocircuito & Qué ve el usuario \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Gateway $\to$ cada servicio (I03 a I08) & Conexión 2~s, respuesta 5~s; corte total a 6~s & Ninguno: el usuario decide si repite & Uno por ruta. Se abre con 50~\% de fallas en las últimas 20 (mínimo 10), 20~s abierto, 5 de prueba & 503 \texttt{SERVICIO\_\allowbreak NO\_\allowbreak DISPONIBLE}: \enquote{El servicio de propuestas no está disponible en este momento. Intente de nuevo en unos minutos} \\
+ms-propuestas $\to$ ms-usuarios (I09) & Conexión 500~ms, lectura 1500~ms, corte total a 2~s & Uno, a los 200~ms, solo si la conexión fue rechazada & \texttt{usuarios}: 50~\% de las últimas 10 (mínimo 5), 15~s abierto, 3 de prueba & La propuesta con los datos de usuario en caché (\texttt{datosUsuarioDesde: "cache"}). Sin copia vigente, 503. Objetivo de RNF-05: menos de 2,5~s \\
+ms-documentos $\to$ ms-propuestas (I10) & Conexión 500~ms, lectura 1500~ms & Uno, solo GET y conexión rechazada & \texttt{propuestas}, mismos valores que I09 & Sin caché, porque el estado decide si se acepta el documento (PC/EC): 503 y \enquote{intente de nuevo}; la versión no se guarda \\
+ms-evaluacion $\to$ ms-documentos (I11) & Conexión 500~ms, lectura 1500~ms & Uno, solo GET y conexión rechazada & \texttt{documentos}, mismos valores & Sin caché (PC/EC): 503 y no se registra el tribunal \\
+ms-evaluacion $\to$ ms-usuarios (I12) & Conexión 500~ms, lectura 1500~ms & Uno, conexión rechazada & \texttt{usuarios} & Nombres del tribunal desde la caché de 10 minutos \\
+ms-documentos $\to$ Google Drive (I18) & 10~s por subida & Tres en segundo plano, con 2, 4 y 8~s de espera & \texttt{drive}: 50~\% de 10, 60~s abierto & La entrega queda registrada con su hora y el archivo se sube después (R-03) \\
+Publicador $\to$ RabbitMQ & Conexión 3~s, confirmación 5~s & Cada 2~s mientras el evento siga pendiente & No hace falta: el evento espera en la tabla de salida & La decisión queda guardada. El evento puede publicarse cuando vuelva el broker \\
+\end{longtable}
+\endgroup
+
+Tres criterios guían la tabla. Primero, solo se reintenta cuando el fallo es rápido y seguro: una conexión rechazada se reintenta una vez porque cuesta milisegundos, pero una lectura lenta no, porque repetirla duplicaría la espera del usuario y sumaría carga a un servicio que ya está mal. Segundo, el tiempo total de una llamada entre servicios tiene que caber en el presupuesto del que llama: el corte de 2~s se aplica a cada consulta de usuario. La ficha puede consultar al estudiante y al tutor. El cumplimiento de los 2,5~s de RNF-05 debe medirse sobre la petición completa. Tercero, un dato que decide algo (estado de la propuesta, aprobación del documento) nunca sale de una caché; si el dueño no responde, la operación se rechaza y el usuario lo vuelve a intentar.
+
+\subsection{Qué ve el usuario}
+
+El comportamiento previsto para la aplicación web ante un 503 es el siguiente. La aplicación reconoce el código \texttt{SERVICIO\_\allowbreak NO\_\allowbreak DISPONIBLE} y muestra el texto del campo \texttt{detail} en un aviso con un botón de reintentar, sin perder lo que el usuario había escrito. Las pantallas que dependen de otro servicio siguen funcionando: con ms-evaluacion caído, el estudiante puede subir su documento y consultar su propuesta. Cuando los datos de usuario vienen de la caché, la pantalla no cambia; la diferencia solo queda en el campo \texttt{datosUsuarioDesde} y en el log.
+
+En la prueba de concepto se pueden ver dos de estos casos:
+
+\begin{itemize}
+  \item \texttt{docker compose stop ms-propuestas} y luego \path{GET /api/v1/propuestas/1}: el gateway responde 503 con el cuerpo de la sección~\ref{sec:gateway}.
+  \item Consultar una propuesta, después \texttt{docker compose stop ms-usuarios} y repetir la consulta: responde 200 con \texttt{datosUsuarioDesde: "cache"}. Para comprobar el 503, se consulta una ficha que necesite un estudiante o un tutor sin copia vigente. La caché se guarda por identificador de usuario durante diez minutos.
+\end{itemize}
