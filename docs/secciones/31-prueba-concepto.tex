@@ -1,0 +1,46 @@
+\section{Prueba de concepto}\label{sec:poc}
+
+La prueba de concepto demuestra que el diseño se puede ejecutar. Con \texttt{docker compose up --build} se levantan siete contenedores: el API Gateway, ms-usuarios y ms-propuestas con su base PostgreSQL cada uno, RabbitMQ y Redis. No se busca la funcionalidad completa, que corresponde a la Semana 7, sino que el camino gateway, JWT, servicio, base y broker funcione de punta a punta. Las instrucciones paso a paso están en el \texttt{README.md}.
+
+\subsection{Qué responde}
+
+Las nueve operaciones marcadas como \texttt{implementado} en el contrato: inicio de sesión y renovación del token; listado, consulta y usuario actual de ms-usuarios; y listado, consulta, registro y decisión de propuestas. La consulta de una propuesta cruza dos servicios: ms-propuestas lee su base y pide a ms-usuarios el estudiante y el tutor con el JWT del usuario. La decisión deja el evento \texttt{propuesta.decidida} en la tabla de salida, de donde pasa a la cola \texttt{notificaciones.eventos} de RabbitMQ.
+
+Cada servicio tiene pruebas unitarias que no necesitan Docker: \texttt{ClavesJwtTest} en ms-usuarios (lectura de la clave PEM y generación de la temporal) y \texttt{PropuestaTest} en ms-propuestas (reglas de la decisión). Se corren con \texttt{mvnw test} en la carpeta de cada servicio.
+
+\subsection{Cómo se prueba}
+
+Con PowerShell, desde cualquier carpeta, una vez que \texttt{docker compose ps} muestra los siete contenedores \texttt{healthy}:
+
+\begin{lstlisting}
+# 1. Sin token: el gateway responde 401
+curl.exe -i http://localhost:8080/api/v1/propuestas/1
+
+# 2. Iniciar sesión como estudiante (la contraseña es la de DEMO_CONTRASENA del .env)
+$clave = Read-Host "Contraseña de prueba"
+$cuerpo = @{ correo = "acedeno@uteq.example"; contrasena = $clave } | ConvertTo-Json
+$sesion = Invoke-RestMethod -Method Post http://localhost:8080/api/v1/auth/login `
+  -ContentType "application/json" -Body $cuerpo
+$cab = @{ Authorization = "Bearer " + $sesion.tokenAcceso }
+
+# 3. Con token: respuesta combinada de ms-propuestas y ms-usuarios
+Invoke-RestMethod http://localhost:8080/api/v1/propuestas/1 -Headers $cab
+\end{lstlisting}
+
+El \texttt{README.md} sigue con la decisión de una propuesta como coordinador y con la revisión de la cola en la consola de RabbitMQ.
+
+\subsection{Capturas de ejecución}
+
+Las capturas se tomaron el miércoles 2 de diciembre de 2026, entre las 20:50 y las 20:51, en la computadora de Bueno Troya Erwin Daniel (máquina \texttt{Ryzen7}, usuario \texttt{erwin}); cada una empieza con \texttt{whoami; hostname; Get-Date} para que se vean esos datos. Están sin editar en \path{evidencias/capturas/}.
+
+\newcommand{\captura}[3]{%
+\IfFileExists{../evidencias/capturas/#1}{%
+\begin{figure}[htbp]\centering\includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{../evidencias/capturas/#1}\caption{#2}\label{#3}\end{figure}}%
+{\begin{figure}[htbp]\centering\fbox{\parbox{0.9\textwidth}{\centering\vspace{1.5cm}\pendiente{subir evidencias/capturas/#1}\vspace{1.5cm}}}\caption{#2}\label{#3}\end{figure}}}
+
+\captura{e2-01-compose-healthy.png}{\texttt{docker compose ps} con los siete contenedores en estado healthy}{fig:cap-compose}
+\captura{e2-02-openapi-valido.png}{Validación de \texttt{api/openapi.yaml} sin errores (una advertencia por usar \texttt{localhost} como servidor)}{fig:cap-openapi}
+\captura{e2-03-llamada-con-token.png}{Llamada exitosa a través del API Gateway con token}{fig:cap-con-token}
+\captura{e2-04-llamada-sin-token.png}{Llamada rechazada con 401 sin token}{fig:cap-sin-token}
+
+\clearpage
