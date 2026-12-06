@@ -1,0 +1,33 @@
+\section{Riesgos nuevos de la entrega 2}\label{sec:riesgos-e2}
+
+Los riesgos R-01 a R-10 de la sección~\ref{sec:riesgos} siguen vigentes. En el prototipo se incorporaron medidas para tres de ellos: R-01 (fallo en cascada) ya tiene tiempos límite y cortocircuito funcionando; R-04 (avisos perdidos) tiene la tabla de salida y la cola durable; R-05 (credenciales expuestas) tiene el \texttt{.env} fuera del repositorio. La nueva arquitectura trae los riesgos de la tabla~\ref{tab:riesgos-e2}, con la misma escala de la tabla~\ref{tab:escala-riesgos}.
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}L{0.9cm}L{4.7cm}L{1.3cm}L{1.3cm}L{1.1cm}L{5.4cm}@{}}
+\caption{Riesgos que aparecen con la arquitectura de E2}\label{tab:riesgos-e2}\\
+\toprule
+Id & Riesgo & Probab. & Impacto & Nivel & Mitigación \\
+\midrule
+\endfirsthead
+\toprule
+Id & Riesgo & Probab. & Impacto & Nivel & Mitigación \\
+\midrule
+\endhead
+\endfoot
+\bottomrule
+\endlastfoot
+R-11 & Redis caído deja al gateway sin límite de solicitudes. \texttt{RedisRateLimiter} deja pasar las peticiones si no puede contar, así que un pico o un ataque llega directo a los servicios (relacionado con R-01 de E1). & Baja & Medio & Medio & Healthcheck y reinicio automático de Redis. Alerta del monitor de RNF-04 cuando Redis no responde. Los servicios mantienen sus propios tiempos límite y cortocircuitos, que frenan la cascada aunque falte el limitador. \\
+\midrule
+R-12 & Pérdida o cambio de la clave de firma del JWT. Si ms-usuarios arranca sin \texttt{JWT\_CLAVE\_PRIVADA}, genera otra y todas las sesiones abiertas reciben 401 a la vez, por ejemplo en plena semana de entregas. & Media & Medio & Medio & La clave va en el \texttt{.env} de cada instalación y una copia la guardan dos integrantes fuera del repositorio (R-10). Como mejora de rotación, publicar ambas claves en el conjunto de claves públicas, cada una con su \texttt{kid}, hasta que venzan los tokens anteriores. El log de arranque avisa cuando la clave es temporal. \\
+\midrule
+R-13 & Tormenta de reintentos. Si los reintentos se configuran sin cuidado, un servicio lento recibe el doble o el triple de peticiones y termina de caerse. Aderaldo y Mendonça muestran que el efecto de los reintentos cambia con el nivel de falla y la carga~\cite{aderaldo2026resiliencebench}. & Media & Alto & Alto & Un solo reintento y solo si la conexión fue rechazada; las lecturas lentas no se reintentan. El gateway no reintenta. Cortocircuito en cada llamada (sección~\ref{sec:resiliencia}). En la prueba de carga de la Semana 7 se mide el número de llamadas que recibe ms-usuarios con ms-propuestas bajo carga. \\
+\midrule
+R-14 & Imágenes base con vulnerabilidades. Las imágenes de PostgreSQL, RabbitMQ, Redis y el JRE envejecen y acumulan fallas conocidas aunque nuestro código no cambie~\cite{mills2023longitudinal}. & Alta & Medio & Alto & Imágenes Alpine y solo el JRE en la etapa final (ADR-005). Desde la Semana 7, versión exacta de cada imagen en el \texttt{docker-compose.yml} y revisión con \texttt{docker scout cves} antes de cada entrega. \\
+\midrule
+R-15 & Tabla de salida atascada. Si un evento no se puede publicar nunca (por ejemplo, un exchange borrado a mano), el publicador lo reintenta cada 2~s, ocupa la base y los eventos de detrás se retrasan. & Baja & Medio & Medio & Se cuenta el número de intentos de cada evento; en la Semana 7, un evento con más de 50 intentos se marca como fallido y se avisa en el log. El exchange y las colas los declara el servicio al arrancar, durante el arranque del servicio. \\
+\midrule
+R-16 & Contrato y código que se separan. Con 28 operaciones y cinco servicios, un cambio en un controlador puede dejar el \texttt{openapi.yaml} desactualizado, y la aplicación web programaría contra un contrato falso. & Media & Medio & Medio & Validar el contrato con Redocly al modificarlo. En la Semana 7, una colección de Postman ejecutada con Newman compara las respuestas reales con los esquemas del contrato (la misma de RNF-08). \\
+\end{longtable}
+\endgroup
