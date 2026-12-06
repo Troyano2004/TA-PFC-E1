@@ -5,7 +5,7 @@ Docente: Ing. Gleiston Cicerón Guerrero Ulloa. Cierre: sábado 5 de diciembre d
 
 ## Por qué está en esta carpeta
 
-El enunciado pide `docs/api/` para el contrato y la colección, y `docs/` para el informe. En este repositorio esas rutas son del contrato del equipo para E2 (issue "[E2] Contratos OpenAPI de los servicios", a cargo de Bueno). Para no sobrescribir el trabajo de un compañero, todo el taller está en `docs/ga-tl-04/`, con la misma organización: `api/` para el contrato y la colección, y el `.tex` con su PDF al lado.
+El enunciado pide `docs/api/` para el contrato y la colección, y `docs/` para el informe. El taller es individual y varios integrantes documentaron el mismo servicio en este repositorio, así que cada uno usó una carpeta propia (`docs/ga-tl-04-bueno/`, `docs/ga-tl-04-mendoza/`) para que ningún `openapi.yaml` sobrescriba a otro. El contrato del equipo para E2 está aparte, en `api/openapi.yaml`. Este taller está en `docs/ga-tl-04/` con la misma organización: `api/` para el contrato y la colección, y el `.tex` con su PDF al lado.
 
 ## Qué hay
 
@@ -16,7 +16,7 @@ El enunciado pide `docs/api/` para el contrato y la colección, y `docs/` para e
 | `api/GA-TL-04-local.postman_environment.json` | Entorno de Postman con `baseUrl` y `token` (vacío) |
 | `evidencias/validacion-swagger-editor.png` | Validación en Swagger Editor con la fecha y la hora del sistema |
 | `ga-tl-04.tex` y `ga-tl-04.pdf` | Documento de 2 páginas: decisiones de diseño, endpoints y requisitos, aportes |
-| `sga-ga-tl-04.tex` y `sga-ga-tl-04.pdf` | PDF de una página que se sube al SGA |
+| `sga-ga-tl-04.tex` y `sga-ga-tl-04.pdf` | PDF de una página que se sube al SGA (usa `img/logo_uteq_completo.jpg`) |
 
 ## Endpoints
 
