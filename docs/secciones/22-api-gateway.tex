@@ -1,6 +1,6 @@
 \section{API Gateway}\label{sec:gateway}
 
-El gateway es el único contenedor que publica un puerto. Usamos Spring Cloud Gateway~5 sobre WebFlux, porque el equipo ya trabaja con Spring Boot y la configuración de rutas, filtros y cortocircuitos se escribe en el mismo \texttt{application.yml} que los servicios. Su código está en \path{gateway/}.
+El gateway es el único contenedor que publica un puerto. Lo hicimos con Spring Cloud Gateway~5 sobre WebFlux. El equipo ya trabaja con Spring Boot, y así la configuración de rutas, filtros y cortocircuitos se escribe en el mismo \texttt{application.yml} que los servicios. Su código está en \path{gateway/}.
 
 \subsection{Tabla de rutas}
 
@@ -32,7 +32,7 @@ Ruta externa & Métodos & Servicio de destino & JWT & Límite (por segundo, ráf
 \end{longtable}
 \endgroup
 
-Las rutas de ms-documentos, ms-evaluacion, ms-notificaciones y uteq-export ya están configuradas aunque esos contenedores no existen en la prueba de concepto. Mientras no estén, su cortocircuito responde 503 con el formato de error, que es justo el comportamiento que queremos cuando un servicio está caído.
+Las rutas de ms-documentos, ms-evaluacion, ms-notificaciones y uteq-export ya están configuradas aunque esos contenedores no existen en la prueba de concepto. Mientras no existan, su cortocircuito responde 503 con el formato de error. Es lo mismo que pasará cuando uno de ellos se caiga.
 
 \subsection{Autenticación con JWT}
 
@@ -46,13 +46,13 @@ El flujo completo es este:
   \item El servicio de destino vuelve a comprobar la firma con la misma clave (sección~\ref{sec:seguridad}) y usa el rol para decidir qué puede ver o hacer quien llama.
 \end{enumerate}
 
-De Almeida y Canedo revisaron la literatura sobre autenticación en microservicios y encontraron que los mecanismos más usados para resolverla son OAuth~2.0, OpenID Connect, el API Gateway y JWT~\cite{almeida2022authentication}. Nuestro diseño usa dos de ellos, el gateway y JWT. No usamos un servidor OAuth completo porque solo hay una aplicación cliente y los usuarios son de una sola institución.
+De Almeida y Canedo revisaron la literatura sobre autenticación en microservicios y encontraron que los mecanismos más usados para resolverla son OAuth~2.0, OpenID Connect, el API Gateway y JWT~\cite{almeida2022authentication}. Nosotros usamos dos: el gateway y JWT. Un servidor OAuth completo nos pareció demasiado para una sola aplicación cliente y usuarios de una sola institución.
 
 \subsection{Límite de solicitudes}
 
-El filtro \texttt{RequestRateLimiter} usa el algoritmo de cubeta de fichas sobre Redis. Cada llave tiene una cubeta que se llena a un ritmo fijo (el primer número de la tabla~\ref{tab:rutas}) hasta un máximo (el segundo); cada petición gasta una ficha y, sin fichas, el gateway responde 429. La llave es el usuario del JWT, así un estudiante que recarga la página muchas veces no le quita cupo a los demás. En el inicio de sesión todavía no hay usuario y la llave es la IP, para frenar intentos repetidos de adivinar contraseñas.
+El filtro \texttt{RequestRateLimiter} usa el algoritmo de cubeta de fichas sobre Redis. Cada llave tiene una cubeta que se llena a un ritmo fijo (el primer número de la tabla~\ref{tab:rutas}) hasta un máximo (el segundo); cada petición gasta una ficha y, sin fichas, el gateway responde 429. La llave es el usuario del JWT. Si un estudiante recarga la página veinte veces, gasta su cupo y no el de los demás. En el inicio de sesión todavía no hay usuario y la llave es la IP, para frenar intentos repetidos de adivinar contraseñas.
 
-Los valores salen de RNF-01 y RNF-02. Con 150 usuarios que consultan cada 1 a 3 segundos, una persona hace menos de una petición por segundo, así que 20 por segundo con ráfaga de 40 no frena el uso normal y sí un script descontrolado. Las subidas de documentos tienen un límite de 2 por segundo porque cada una pesa hasta 10~MB. El contador vive en Redis y no en la memoria del gateway, para que valga igual si en E4 hay dos instancias del gateway (riesgo R-09).
+Los valores salen de RNF-01 y RNF-02. Con 150 usuarios que consultan cada 1 a 3 segundos, una persona hace menos de una petición por segundo, así que 20 por segundo con ráfaga de 40 deja pasar el uso normal y frena un script que se quedó en un bucle. Las subidas de documentos tienen un límite de 2 por segundo porque cada una pesa hasta 10~MB. El contador está en Redis porque, si en E4 corren dos instancias del gateway, las dos tienen que ver el mismo cupo (riesgo R-09).
 
 \subsection{Errores de un servicio caído}
 
@@ -65,4 +65,4 @@ Cada ruta pasa por un cortocircuito de Resilience4j con una respuesta de reempla
  "fecha":"2026-12-04T10:15:00-05:00","errores":[]}
 \end{lstlisting}
 
-El campo \texttt{instance} trae la ruta que pidió el usuario y no la de reemplazo, para que el error se pueda relacionar con lo que se estaba haciendo. Los valores del cortocircuito están en la sección~\ref{sec:resiliencia}.
+El campo \texttt{instance} trae la ruta que pidió el usuario, no \path{/fallback/...}, para saber qué estaba haciendo cuando falló. Los valores del cortocircuito están en la sección~\ref{sec:resiliencia}.

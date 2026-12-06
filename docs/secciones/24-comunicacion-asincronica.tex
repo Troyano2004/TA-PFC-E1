@@ -1,6 +1,6 @@
 \section{Comunicación asincrónica}\label{sec:asincronica}
 
-El diseño usa RabbitMQ para los avisos (ADR-002), así que esta sección describe los eventos, su forma y qué pasa cuando un consumidor está caído. Las llamadas sincrónicas siguen siendo las de la tabla~\ref{tab:interacciones}.
+Los avisos van por RabbitMQ (ADR-002). Aquí están los eventos, cómo son por dentro y lo que pasa cuando el consumidor no está. Las llamadas sincrónicas siguen siendo las de la tabla~\ref{tab:interacciones}.
 
 \subsection{Eventos, productores y consumidores}
 
@@ -34,7 +34,7 @@ Evento & Productor & Consumidor & Cuándo se publica & Historia \\
 
 \subsection{Esquema de los eventos}
 
-Todos los eventos comparten cuatro campos y agregan los suyos. \texttt{idEvento} es un UUID que el consumidor guarda para descartar repetidos, \texttt{tipo} es la misma clave de enrutamiento, \texttt{version} permite cambiar la forma del evento sin romper a quien lo consume, y \texttt{ocurridoEn} es la hora del cambio con zona horaria. El mensaje viaja como JSON en UTF-8, con el \texttt{messageId} de AMQP igual a \texttt{idEvento} y en modo persistente. Este es \texttt{propuesta.decidida}, tal como lo publica ms-propuestas:
+Todos los eventos comparten cuatro campos y agregan los suyos. \texttt{idEvento} es un UUID que el consumidor guarda para descartar repetidos, \texttt{tipo} es la misma clave de enrutamiento, \texttt{version} sirve para cambiar la forma del evento sin romper a quien lo consume, y \texttt{ocurridoEn} es la hora del cambio con zona horaria. El mensaje viaja como JSON en UTF-8, con el \texttt{messageId} de AMQP igual a \texttt{idEvento} y en modo persistente. Este es \texttt{propuesta.decidida}, tal como lo publica ms-propuestas:
 
 \begin{lstlisting}[language=json]
 {"idEvento": "6f1c2a9e-4b7d-4e0a-9c1f-2d8e5b3a7c10", "tipo": "propuesta.decidida", "version": 1,
@@ -73,6 +73,6 @@ Evento & Campos \\
 
 \paragraph{El consumidor está caído.} La cola \texttt{notificaciones.eventos} es durable y la declara también cada productor al arrancar, así que existe aunque ms-notificaciones nunca haya arrancado. Los mensajes son persistentes y se quedan en la cola, en el volumen de RabbitMQ, hasta que el consumidor vuelve y los confirma. En la prueba de concepto ms-notificaciones todavía no existe y esto se ve en la consola de RabbitMQ (\url{http://localhost:15672}): cada decisión agrega un mensaje en espera a la cola.
 
-\paragraph{El consumidor falla al procesar.} El consumidor confirma el mensaje solo después de guardar el aviso. Si se cae antes, RabbitMQ lo vuelve a entregar. Si un mensaje falla tres veces (un JSON que no se puede leer, por ejemplo), se rechaza y pasa a \texttt{notificaciones.eventos.fallidos} por el exchange de mensajes fallidos, en lugar de bloquear la cola o perderse. Como RabbitMQ entrega al menos una vez, el consumidor guarda los \texttt{idEvento} procesados y descarta los repetidos.
+\paragraph{El consumidor falla al procesar.} El consumidor confirma el mensaje solo después de guardar el aviso. Si se cae antes, RabbitMQ lo vuelve a entregar. Si un mensaje falla tres veces (un JSON que no se puede leer, por ejemplo), se rechaza y pasa a \texttt{notificaciones.eventos.fallidos} por el exchange de mensajes fallidos. Así no bloquea la cola ni se pierde. Como RabbitMQ entrega al menos una vez, el consumidor guarda los \texttt{idEvento} procesados y descarta los repetidos.
 
-\paragraph{RabbitMQ está caído.} El productor no publica directo: guarda el evento en su tabla \texttt{evento\_saliente} en la misma transacción que el cambio de estado (ADR-004). Un proceso revisa la tabla cada 2~s, publica lo pendiente y lo marca como publicado solo cuando RabbitMQ confirma que lo recibió. Con el broker detenido, la comisión puede seguir decidiendo; los eventos esperan en la tabla y salen solos cuando RabbitMQ vuelve. Esto se muestra en el video con \texttt{docker compose stop rabbitmq}.
+\paragraph{RabbitMQ está caído.} El productor no publica directo: guarda el evento en su tabla \texttt{evento\_saliente} en la misma transacción que el cambio de estado (ADR-004). Un proceso revisa la tabla cada 2~s, publica lo pendiente y lo marca como publicado solo cuando RabbitMQ confirma que lo recibió. Con el broker detenido, la comisión puede seguir decidiendo; los eventos esperan en la tabla y salen solos cuando RabbitMQ vuelve. En el video lo mostramos con \texttt{docker compose stop rabbitmq}.

@@ -12,7 +12,7 @@ La figura~\ref{fig:c4n3} abre los contenedores del nivel~2 (figura~\ref{fig:c4n2
 \end{figure}
 \end{landscape}
 
-Los cinco servicios siguen el mismo orden interno, para que cualquiera del equipo pueda leer el código de otro. Arriba está el controlador REST, que recibe lo que le manda el gateway y no decide nada. Debajo, el servicio con las reglas del negocio, que es la única pieza que cambia un estado. Los clientes REST hacia otros servicios llevan siempre tiempo límite y cortocircuito. Abajo está el repositorio, que es lo único que toca la base, junto con la tabla de salida y el publicador de eventos.
+Por dentro, los cinco servicios tienen el mismo orden, así cualquiera del equipo puede leer el código de otro sin perderse. Arriba va el controlador REST, que recibe lo que manda el gateway y no decide nada. Debajo está el servicio con las reglas del negocio; es la única pieza que cambia un estado. Si el servicio llama a otro, lo hace con un cliente REST que siempre tiene tiempo límite y cortocircuito. Al fondo está el repositorio, lo único que toca la base, y junto a él la tabla de salida con el publicador de eventos.
 
 \IfFileExists{../evidencias/fotos/e2-bosquejo-servicios.jpg}{%
 \begin{figure}[htbp]
@@ -23,7 +23,7 @@ Los cinco servicios siguen el mismo orden interno, para que cualquiera del equip
 
 \subsection{Por qué estos servicios y no otros}
 
-ADR-001 fijó la regla de un servicio por subdominio. Para esta entrega había que decidir el dueño de cada historia, y usamos una pregunta: ¿qué servicio necesita que el dato sea exacto para decidir algo? El dato queda en ese servicio. La tabla~\ref{tab:descomposicion} muestra el resultado y el ADR-003 tiene el razonamiento completo.
+ADR-001 fijó la regla de un servicio por subdominio. En esta entrega había que decidir quién es dueño de cada historia. Para eso nos hicimos una sola pregunta: ¿qué servicio necesita que el dato sea exacto para decidir algo? El dato queda en ese servicio. La tabla~\ref{tab:descomposicion} muestra el resultado y el ADR-003 tiene el razonamiento completo.
 
 \begingroup
 \footnotesize
@@ -48,11 +48,11 @@ ms-notificaciones & Avisar a cada persona & No mandar dos veces el mismo aviso &
 \end{longtable}
 \endgroup
 
-Consideramos otras dos divisiones. Separar los temas de las propuestas habría dejado la regla \enquote{sin tema aprobado no hay propuesta} repartida entre dos bases, sin una transacción que la proteja. Llevar las tutorías a un servicio propio habría obligado a ms-evaluacion a preguntar a dos servicios antes de abrir una sustentación (documento aprobado y cinco asesorías por corte, Art.~57). Las dos opciones agregaban llamadas en red sin quitar ningún problema.
+Consideramos otras dos divisiones. Separar los temas de las propuestas habría dejado la regla \enquote{sin tema aprobado no hay propuesta} repartida entre dos bases, sin una transacción que la proteja. Llevar las tutorías a un servicio propio habría obligado a ms-evaluacion a preguntar a dos servicios antes de abrir una sustentación (documento aprobado y cinco asesorías por corte, Art.~57). En los dos casos aparecían más llamadas por la red y no se resolvía nada.
 
 \subsection{Una base de datos por servicio}\label{sec:bd-servicio}
 
-Cada servicio tiene su base PostgreSQL y nadie más se conecta a ella. En \texttt{docker-compose.yml} esto no depende de la buena voluntad del programador: cada base está en una red de Docker propia (\texttt{red-usuarios}, \texttt{red-propuestas}) a la que solo está conectado su servicio. Si ms-propuestas intentara abrir una conexión a \texttt{bd-usuarios}, el nombre ni siquiera se resolvería.
+Cada servicio tiene su base PostgreSQL y nadie más se conecta a ella. En \texttt{docker-compose.yml} esto se impone desde la red: cada base está en una red de Docker propia (\texttt{red-usuarios}, \texttt{red-propuestas}) a la que solo está conectado su servicio. Si ms-propuestas intentara abrir una conexión a \texttt{bd-usuarios}, el nombre ni siquiera se resolvería.
 
 Las tablas guardan los datos de otros servicios solo como identificadores. La tabla \texttt{propuesta} tiene \texttt{id\_estudiante} e \texttt{id\_tutor}, que son id de ms-usuarios, y no hay clave foránea hacia otra base. Cuando un servicio necesita un dato que no es suyo, lo obtiene de una de dos formas:
 
@@ -61,4 +61,4 @@ Las tablas guardan los datos de otros servicios solo como identificadores. La ta
   \item Por un evento, cuando basta una copia que puede llegar unos segundos tarde. ms-notificaciones arma el aviso con lo que trae \texttt{propuesta.decidida} y no vuelve a consultar a ms-propuestas.
 \end{itemize}
 
-ms-propuestas guarda además una copia en memoria de los usuarios que ya consultó, con una vida de 10 minutos. Esa copia solo se usa si ms-usuarios no responde, y la respuesta lo dice en el campo \texttt{datosUsuarioDesde}. Los roles y permisos nunca salen de esa copia: salen del JWT.
+ms-propuestas también guarda una copia en memoria de los usuarios que ya consultó, con una vida de 10 minutos. Esa copia solo se usa si ms-usuarios no responde, y la respuesta lo dice en el campo \texttt{datosUsuarioDesde}. Los roles y permisos nunca se toman de esa copia, siempre del JWT.
