@@ -1,6 +1,6 @@
 # SIC-UTEQ: Sistema distribuido de gestión de la Unidad de Integración Curricular
 
-Proyecto Fin de Curso de Aplicaciones Distribuidas (UTEQ, 7.º B). Entrega 1: definición, requisitos y arquitectura base.
+Proyecto Fin de Curso de Aplicaciones Distribuidas (UTEQ, 7.º B). Entrega 2 (versión 2.0): arquitectura de microservicios, contrato del API y estrategia de contenerización. El repositorio es acumulativo y conserva la entrega 1.
 
 ## Integrantes y roles
 
@@ -19,141 +19,143 @@ Enlace al video de la entrevista: https://drive.google.com/drive/folders/1HLHANz
 
 Al inicio de la grabación, la Ing. Jessica Ponce da su consentimiento expreso para ser grabada.
 
+## Video de presentación de la entrega 2
+
+Enlace: **PENDIENTE: pegar aquí el enlace al video de 5 a 7 minutos**
+
 ## Estructura
 
 ```
-/src/              servicios del esqueleto
-/docs/             main.tex, referencias.bib, figuras y PDF compilado
-/docs/adr/         registros de decisiones de arquitectura
-/docs/diagramas/   archivos editables (draw.io / Structurizr)
-/evidencias/       acta o encuesta, fotografías y capturas
+/src/ms-usuarios/     servicio de usuarios, inicio de sesión y JWT, con su Dockerfile
+/src/ms-propuestas/   servicio de propuestas, con su Dockerfile
+/gateway/             API Gateway (Spring Cloud Gateway), con su Dockerfile
+/api/openapi.yaml     contrato OpenAPI 3 de los cinco servicios
+/docs/                main.tex, secciones, referencias.bib, figuras y PDF compilado
+/docs/adr/            ADR-001 a ADR-005
+/docs/diagramas/      diagramas C4 editables (draw.io)
+/evidencias/          fotografías, capturas y levantamiento
+docker-compose.yml    sistema completo de la prueba de concepto
+.env.example          variables de entorno, sin valores
 BITACORA.md
 README.md
 ```
 
-## Ejecución del esqueleto
+## Levantar el sistema (prueba de concepto de E2)
 
-Dos servicios Spring Boot 4.0.2 con Java 17 y datos en memoria. ms-propuestas consulta a ms-usuarios por REST y devuelve una respuesta combinada (ADR-002).
-
-| Servicio | Carpeta | Puerto por defecto | Variable para cambiarlo |
-|---|---|---|---|
-| ms-usuarios | `src/ms-usuarios` | 8081 | `USUARIOS_PORT` |
-| ms-propuestas | `src/ms-propuestas` | 8082 | `PROPUESTAS_PORT` |
-
-ms-propuestas busca a ms-usuarios en `USUARIOS_URL` (por defecto `http://localhost:8081`) y espera como máximo `USUARIOS_TIMEOUT_MS` milisegundos (por defecto 2000).
+Se levantan siete contenedores: API Gateway, ms-usuarios y ms-propuestas con su base PostgreSQL cada uno, RabbitMQ y Redis. Solo el gateway publica un puerto, el 8080.
 
 ### Requisitos
 
-- JDK 17 o superior (`java -version`).
-- No hace falta instalar Maven. Cada servicio trae Maven Wrapper (`mvnw` y `mvnw.cmd`), que descarga Maven 3.9.12 la primera vez.
+- Docker Desktop con Docker Compose v2 (`docker compose version`). No hace falta JDK ni Maven: cada imagen compila su servicio en una primera etapa.
+- Los puertos 8080 y 15672 libres.
 
-### Arrancar los servicios
+### Pasos
 
-Windows, en dos ventanas de PowerShell abiertas en la raíz del repositorio:
+1. Clonar el repositorio y entrar a la carpeta:
 
-```powershell
-cd src\ms-usuarios
-.\mvnw.cmd spring-boot:run
-```
+   ```powershell
+   git clone https://github.com/Troyano2004/TA-PFC-E1.git
+   cd TA-PFC-E1
+   ```
 
-```powershell
-cd src\ms-propuestas
-.\mvnw.cmd spring-boot:run
-```
+2. Crear el `.env` a partir de la plantilla y llenar los valores (contraseñas propias de su máquina):
 
-Linux o macOS: lo mismo con `./mvnw spring-boot:run`. Si responde "Permission denied", ejecutar antes `chmod +x mvnw`.
+   ```powershell
+   copy .env.example .env
+   notepad .env
+   ```
 
-Cada servicio está listo cuando su log muestra `ms-usuarios listo en http://localhost:8081/api/usuarios` o `ms-propuestas listo en http://localhost:8082/api/propuestas`.
+   `USUARIOS_DB_CONTRASENA`, `PROPUESTAS_DB_CONTRASENA`, `RABBITMQ_CONTRASENA` y `DEMO_CONTRASENA` son obligatorias para la demostración. `JWT_CLAVE_PRIVADA` puede quedar vacía: ms-usuarios genera una clave temporal al arrancar. El `.env` está en `.gitignore` y nunca se sube.
 
-### Probar la comunicación
+3. Construir y levantar:
 
-En una tercera ventana:
+   ```powershell
+   docker compose up --build
+   ```
 
-```powershell
-Invoke-RestMethod http://localhost:8082/api/propuestas/1 | ConvertTo-Json -Depth 5
-```
+   La primera vez tarda varios minutos porque Maven descarga las dependencias dentro de los contenedores. El sistema está listo cuando, en otra ventana, `docker compose ps` muestra los siete contenedores con estado `healthy`.
 
-o con curl en cualquier sistema:
+### Probar
 
-```bash
-curl http://localhost:8082/api/propuestas/1
-```
-
-Respuesta: el título, el estado y la fecha salen de ms-propuestas; `estudiante` y `tutor` los pidió ms-propuestas a ms-usuarios.
-
-```json
-{
-  "id": 1,
-  "titulo": "Aplicación móvil para el seguimiento de prácticas preprofesionales",
-  "estado": "EN_REVISION",
-  "fechaEnvio": "2026-11-10",
-  "estudiante": { "id": 1, "nombres": "Andrea Paola Cedeño Mora", "correo": "acedeno@uteq.example", "rol": "ESTUDIANTE" },
-  "tutor": { "id": 10, "nombres": "Carlos Alberto Ruiz León", "correo": "cruiz@uteq.example", "rol": "DOCENTE" },
-  "usuariosConsultadosEn": "http://localhost:8081"
-}
-```
-
-En el log de ms-propuestas aparece cada llamada con su tiempo, por ejemplo `GET http://localhost:8081/api/usuarios/1 -> 200 en 3 ms`.
-
-### Endpoints
-
-| Método y ruta | Servicio | Qué devuelve |
-|---|---|---|
-| `GET /api/usuarios` | ms-usuarios | Lista de usuarios. Filtro opcional `?rol=ESTUDIANTE`, `DOCENTE` o `COORDINADOR` |
-| `GET /api/usuarios/{id}` | ms-usuarios | Un usuario, o 404 si no existe |
-| `GET /api/propuestas` | ms-propuestas | Todas las propuestas con su estudiante y su tutor |
-| `GET /api/propuestas/{id}` | ms-propuestas | Una propuesta combinada; 404 si no existe; 503 si ms-usuarios no responde |
-| `GET /actuator/health` | los dos | Estado del servicio (`UP`) |
-
-### Cambiar los puertos
-
-PowerShell:
+En PowerShell:
 
 ```powershell
-$env:USUARIOS_PORT = "9081"; .\mvnw.cmd spring-boot:run
+# Sin token: 401 con el formato de error del contrato
+curl.exe -i http://localhost:8080/api/v1/propuestas/1
+
+# Iniciar sesión como estudiante (contraseña = DEMO_CONTRASENA del .env)
+$clave = Read-Host "Contraseña de prueba"
+$cuerpo = @{ correo = "acedeno@uteq.example"; contrasena = $clave } | ConvertTo-Json
+$sesion = Invoke-RestMethod -Method Post http://localhost:8080/api/v1/auth/login -ContentType "application/json" -Body $cuerpo
+$cab = @{ Authorization = "Bearer " + $sesion.tokenAcceso }
+
+# Con token: la propuesta sale de ms-propuestas y el estudiante y el tutor, de ms-usuarios
+Invoke-RestMethod http://localhost:8080/api/v1/propuestas/1 -Headers $cab | ConvertTo-Json -Depth 5
+
+# Como coordinador: decidir una propuesta (publica propuesta.decidida en RabbitMQ)
+$cuerpo = @{ correo = "jpena@uteq.example"; contrasena = $clave } | ConvertTo-Json
+$coord = Invoke-RestMethod -Method Post http://localhost:8080/api/v1/auth/login -ContentType "application/json" -Body $cuerpo
+$cabC = @{ Authorization = "Bearer " + $coord.tokenAcceso }
+$decision = @{ decision = "APROBADA" } | ConvertTo-Json
+Invoke-RestMethod -Method Put http://localhost:8080/api/v1/propuestas/3/decision -Headers $cabC -ContentType "application/json" -Body $decision
 ```
+
+El evento queda en la cola `notificaciones.eventos`: abrir http://localhost:15672 (usuario `sic`, contraseña `RABBITMQ_CONTRASENA`) y revisar la pestaña Queues. ms-notificaciones todavía no existe, así que el mensaje espera en la cola.
+
+Usuarios de prueba (todos con la contraseña de `DEMO_CONTRASENA`):
+
+| Correo | Rol |
+|---|---|
+| acedeno@uteq.example, lvera@uteq.example, mtorres@uteq.example | ESTUDIANTE |
+| cruiz@uteq.example, pmora@uteq.example | DOCENTE |
+| jpena@uteq.example | COORDINADOR |
+
+### Comprobar la resiliencia
 
 ```powershell
-$env:PROPUESTAS_PORT = "9082"; $env:USUARIOS_URL = "http://localhost:9081"; .\mvnw.cmd spring-boot:run
+docker compose stop ms-usuarios      # la propuesta ya consultada sale con "datosUsuarioDesde": "cache"
+docker compose stop ms-propuestas    # el gateway responde 503 SERVICIO_NO_DISPONIBLE
+docker compose stop rabbitmq         # las decisiones se siguen guardando; los eventos esperan en la tabla de salida
+docker compose start ms-usuarios ms-propuestas rabbitmq
 ```
 
-Linux o macOS:
-
-```bash
-USUARIOS_PORT=9081 ./mvnw spring-boot:run
-PROPUESTAS_PORT=9082 USUARIOS_URL=http://localhost:9081 ./mvnw spring-boot:run
-```
-
-### Si ms-usuarios se cae
-
-Con ms-propuestas en marcha, detener ms-usuarios (Ctrl+C) y repetir la llamada:
+### Validar el contrato
 
 ```powershell
-curl.exe -i http://localhost:8082/api/propuestas/1
+npx @redocly/cli lint api/openapi.yaml
 ```
 
-Responde `503 Service Unavailable` con `{"error":"ms-usuarios no está disponible", ...}` en lugar de quedarse esperando.
+También se puede pegar `api/openapi.yaml` en https://editor.swagger.io.
 
-### Pruebas automáticas
+### Pruebas unitarias
 
-En cada carpeta de servicio:
+En la carpeta de cada servicio (requieren JDK 17):
 
 ```powershell
 .\mvnw.cmd test
 ```
 
-ms-usuarios tiene 4 pruebas y ms-propuestas 5. Las de ms-propuestas no necesitan a ms-usuarios encendido: `MockRestServiceServer` responde en su lugar, incluido el caso del 503.
-
-### Empaquetar
+### Apagar
 
 ```powershell
-.\mvnw.cmd package
-java -jar target\ms-usuarios-0.1.0.jar
+docker compose down        # conserva los datos en los volúmenes
+docker compose down -v     # borra también los datos; las migraciones los recrean al volver a levantar
 ```
 
-Los datos son ficticios: 6 usuarios (3 estudiantes, 2 docentes y 1 coordinador) y 3 propuestas, con correos del dominio reservado `uteq.example`. No hay base de datos hasta E3.
+## Rutas del API Gateway
 
-## Video de presentación
+| Ruta | Servicio | JWT |
+|---|---|---|
+| `POST /api/v1/auth/login`, `POST /api/v1/auth/renovar` | ms-usuarios | No |
+| `/api/v1/usuarios/**` | ms-usuarios | Sí |
+| `/api/v1/propuestas/**` | ms-propuestas | Sí |
+| `/api/v1/documentos/**`, `/api/v1/tutorias/**` | ms-documentos (Semana 7) | Sí |
+| `/api/v1/sustentaciones/**`, `/api/v1/actas/**` | ms-evaluacion (Semana 7) | Sí |
+| `/api/v1/notificaciones/**`, `/ws/**` | ms-notificaciones (Semana 7) | Sí |
+
+El detalle de cada operación está en `api/openapi.yaml`.
+
+## Videos de la entrega 1
 
 Enlace al video de presentación: https://drive.google.com/drive/folders/1ZEDSr69Gy8LO9-3fWkCDxHKzORE5Vhqv
 
@@ -168,9 +170,9 @@ Partes de cada integrante:
 
 ## Compilación del documento
 
-- Compilador: pdflatex (TeX Live o MiKTeX) con biber
+- Compilador: pdflatex con biber (TeX Live 2024 o MiKTeX actualizado; `biblatex-ieee` reciente, porque el documento usa la cadena `artno`)
 - Archivo principal: `docs/main.tex`
-- Dependencias: babel (spanish), biblatex (style=ieee), csquotes, booktabs, xurl, hyperref, graphicx, geometry, lmodern
+- Orden de comandos, dentro de `docs/`:
 
 ```bash
 cd docs
@@ -179,5 +181,7 @@ biber main
 pdflatex main.tex
 pdflatex main.tex
 ```
+
+- Dependencias: babel (spanish), biblatex (style=ieee, backend=biber), csquotes, booktabs, array, longtable, tabularx, pdflscape, listings, xcolor, xurl, hyperref, graphicx, geometry, lmodern
 
 El PDF de una página para el SGA se genera con `pdflatex sga.tex` dentro de `docs/`.
