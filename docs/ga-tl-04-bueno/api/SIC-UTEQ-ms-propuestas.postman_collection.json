@@ -1,0 +1,2043 @@
+{
+  "info": {
+    "_postman_id": "679b05eb-7ae6-5c58-b66f-aea6a218af38",
+    "name": "SIC-UTEQ - ms-propuestas API v1",
+    "description": "Contrato del microservicio ms-propuestas de SIC-UTEQ, el sistema distribuido de gestión de la\nUnidad de Integración Curricular de la UTEQ. Este servicio atiende el inicio del proceso de\ntitulación: el estudiante registra su tema, la comisión formativa lo aprueba o lo rechaza, el\nestudiante carga la propuesta en PDF y la comisión toma la decisión final (HU-12, HU-01 y HU-02).\n\nTodas las rutas entran por el API Gateway con el prefijo `/api/v1/propuestas` (ADR-003) y exigen\nun JWT emitido por ms-usuarios en la cabecera `Authorization: Bearer <token>` (RNF-08).\n\nCiclo de vida de una propuesta:\n`TEMA_PENDIENTE` -> `TEMA_APROBADO` o `TEMA_RECHAZADO`;\n`TEMA_APROBADO` -> `EN_REVISION` (al cargar el PDF);\n`EN_REVISION` -> `APROBADA` o `RECHAZADA`.\n\nTodos los errores usan el mismo cuerpo `application/problem+json` (RFC 9457), descrito en el\nesquema `Error`.\n",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Propuestas",
+      "item": [
+        {
+          "name": "1. Listar propuestas del periodo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Devuelve JSON', function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas?periodo=2026-2027&page=0&size=20&sort=fechaRegistro,desc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas"
+              ],
+              "query": [
+                {
+                  "key": "periodo",
+                  "value": "2026-2027"
+                },
+                {
+                  "key": "estado",
+                  "value": "EN_REVISION",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                },
+                {
+                  "key": "sort",
+                  "value": "fechaRegistro,desc"
+                }
+              ]
+            },
+            "description": "Lista las propuestas de un periodo, paginadas\n\nEl estudiante solo ve sus propias propuestas. La comisión formativa y la coordinación ven\ntodas las del periodo. Se puede filtrar por estado."
+          },
+          "response": [
+            {
+              "name": "200 Página de propuestas.",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas?periodo=2026-2027&page=0&size=20&sort=fechaRegistro,desc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas"
+                  ],
+                  "query": [
+                    {
+                      "key": "periodo",
+                      "value": "2026-2027"
+                    },
+                    {
+                      "key": "estado",
+                      "value": "EN_REVISION",
+                      "disabled": true
+                    },
+                    {
+                      "key": "page",
+                      "value": "0"
+                    },
+                    {
+                      "key": "size",
+                      "value": "20"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "fechaRegistro,desc"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"contenido\": [\n    {\n      \"id\": 1,\n      \"titulo\": \"Aplicación móvil para el seguimiento de prácticas preprofesionales\",\n      \"estado\": \"EN_REVISION\",\n      \"periodo\": \"2026-2027\",\n      \"estudiante\": {\n        \"id\": 1,\n        \"nombres\": \"Andrea Paola Cedeño Mora\",\n        \"correo\": \"acedeno@uteq.edu.ec\"\n      },\n      \"fechaRegistro\": \"2026-11-03T09:15:00-05:00\"\n    },\n    {\n      \"id\": 2,\n      \"titulo\": \"Sistema web de control de inventario para el Laboratorio de Biotecnología\",\n      \"estado\": \"TEMA_PENDIENTE\",\n      \"periodo\": \"2026-2027\",\n      \"estudiante\": {\n        \"id\": 2,\n        \"nombres\": \"Luis Fernando Macías Vera\",\n        \"correo\": \"lmacias@uteq.edu.ec\"\n      },\n      \"fechaRegistro\": \"2026-11-05T16:40:00-05:00\"\n    }\n  ],\n  \"pagina\": 0,\n  \"tamanio\": 20,\n  \"totalElementos\": 2,\n  \"totalPaginas\": 1\n}"
+            },
+            {
+              "name": "400 La solicitud tiene parámetros o campos inválidos.",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas?periodo=2026-2027&page=0&size=20&sort=fechaRegistro,desc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas"
+                  ],
+                  "query": [
+                    {
+                      "key": "periodo",
+                      "value": "2026-2027"
+                    },
+                    {
+                      "key": "estado",
+                      "value": "EN_REVISION",
+                      "disabled": true
+                    },
+                    {
+                      "key": "page",
+                      "value": "0"
+                    },
+                    {
+                      "key": "size",
+                      "value": "20"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "fechaRegistro,desc"
+                    }
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://sic-uteq.example/errores/validacion\",\n  \"title\": \"Solicitud inválida\",\n  \"status\": 400,\n  \"detail\": \"La solicitud tiene 2 campos con errores.\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"VALIDACION\",\n  \"timestamp\": \"2026-12-03T10:21:07-05:00\",\n  \"errores\": [\n    {\n      \"campo\": \"titulo\",\n      \"mensaje\": \"debe tener entre 10 y 200 caracteres\"\n    },\n    {\n      \"campo\": \"periodo\",\n      \"mensaje\": \"debe tener el formato AAAA-AAAA\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "401 Falta el token, está vencido o su firma no es válida.",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas?periodo=2026-2027&page=0&size=20&sort=fechaRegistro,desc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas"
+                  ],
+                  "query": [
+                    {
+                      "key": "periodo",
+                      "value": "2026-2027"
+                    },
+                    {
+                      "key": "estado",
+                      "value": "EN_REVISION",
+                      "disabled": true
+                    },
+                    {
+                      "key": "page",
+                      "value": "0"
+                    },
+                    {
+                      "key": "size",
+                      "value": "20"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "fechaRegistro,desc"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                },
+                {
+                  "key": "WWW-Authenticate",
+                  "value": "Bearer error=\"invalid_token\""
+                }
+              ],
+              "body": "{\n  \"type\": \"https://sic-uteq.example/errores/no-autenticado\",\n  \"title\": \"No autenticado\",\n  \"status\": 401,\n  \"detail\": \"El token de acceso venció. Inicie sesión de nuevo.\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"TOKEN_INVALIDO\",\n  \"timestamp\": \"2026-12-03T10:21:07-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "name": "404 El periodo académico indicado no existe.",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas?periodo=2026-2027&page=0&size=20&sort=fechaRegistro,desc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas"
+                  ],
+                  "query": [
+                    {
+                      "key": "periodo",
+                      "value": "2026-2027"
+                    },
+                    {
+                      "key": "estado",
+                      "value": "EN_REVISION",
+                      "disabled": true
+                    },
+                    {
+                      "key": "page",
+                      "value": "0"
+                    },
+                    {
+                      "key": "size",
+                      "value": "20"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "fechaRegistro,desc"
+                    }
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://sic-uteq.example/errores/periodo-no-encontrado\",\n  \"title\": \"Recurso no encontrado\",\n  \"status\": 404,\n  \"detail\": \"No existe el periodo académico 2019-2020.\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"PERIODO_NO_ENCONTRADO\",\n  \"timestamp\": \"2026-12-03T10:21:07-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "name": "500 Error no controlado en el servidor.",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas?periodo=2026-2027&page=0&size=20&sort=fechaRegistro,desc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas"
+                  ],
+                  "query": [
+                    {
+                      "key": "periodo",
+                      "value": "2026-2027"
+                    },
+                    {
+                      "key": "estado",
+                      "value": "EN_REVISION",
+                      "disabled": true
+                    },
+                    {
+                      "key": "page",
+                      "value": "0"
+                    },
+                    {
+                      "key": "size",
+                      "value": "20"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "fechaRegistro,desc"
+                    }
+                  ]
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://sic-uteq.example/errores/interno\",\n  \"title\": \"Error interno\",\n  \"status\": 500,\n  \"detail\": \"Ocurrió un error inesperado. Si persiste, indique el código de seguimiento a soporte.\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"ERROR_INTERNO\",\n  \"timestamp\": \"2026-12-03T10:21:07-05:00\",\n  \"errores\": [],\n  \"seguimientoId\": \"7c1e9a52-3f4d-4b8e-9a61-2d0f5c8b7e34\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "2. Registrar tema",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Devuelve JSON', function () { pm.response.to.be.json; });",
+                  "if (pm.response.code === 201) { pm.environment.set('propuestaId', pm.response.json().id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas"
+              ]
+            },
+            "description": "Registra el tema de una nueva propuesta (HU-12)\n\nSolo el rol ESTUDIANTE. El estudiante se toma del JWT. La propuesta nace en estado\n`TEMA_PENDIENTE` y la comisión formativa la ve en su lista. Se rechaza fuera de las fechas\ndel cronograma académico (RB-03) o si el estudiante ya tiene una propuesta activa.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Aplicación móvil para el seguimiento de prácticas preprofesionales\",\n  \"lineaInvestigacion\": \"Desarrollo de software\",\n  \"problematica\": \"El seguimiento de las prácticas preprofesionales se hace con formularios en papel y correos sueltos, por lo que la carrera no sabe a tiempo cuántas horas lleva registradas cada estudiante.\",\n  \"objetivoGeneral\": \"Desarrollar una aplicación móvil que registre y valide las horas de prácticas preprofesionales de los estudiantes de Ingeniería de Software.\",\n  \"tutorId\": 10,\n  \"periodo\": \"2026-2027\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Tema registrado. La cabecera Location apunta a la propuesta creada.",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Aplicación móvil para el seguimiento de prácticas preprofesionales\",\n  \"lineaInvestigacion\": \"Desarrollo de software\",\n  \"problematica\": \"El seguimiento de las prácticas preprofesionales se hace con formularios en papel y correos sueltos, por lo que la carrera no sabe a tiempo cuántas horas lleva registradas cada estudiante.\",\n  \"objetivoGeneral\": \"Desarrollar una aplicación móvil que registre y valide las horas de prácticas preprofesionales de los estudiantes de Ingeniería de Software.\",\n  \"tutorId\": 10,\n  \"periodo\": \"2026-2027\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Location",
+                  "value": "/api/v1/propuestas/1"
+                }
+              ],
+              "body": "{\n  \"id\": 1,\n  \"titulo\": \"Aplicación móvil para el seguimiento de prácticas preprofesionales\",\n  \"lineaInvestigacion\": \"Desarrollo de software\",\n  \"problematica\": \"El seguimiento de las prácticas preprofesionales se hace con formularios en papel y correos sueltos, por lo que la carrera no sabe a tiempo cuántas horas lleva registradas cada estudiante.\",\n  \"objetivoGeneral\": \"Desarrollar una aplicación móvil que registre y valide las horas de prácticas preprofesionales de los estudiantes de Ingeniería de Software.\",\n  \"estado\": \"TEMA_PENDIENTE\",\n  \"periodo\": \"2026-2027\",\n  \"estudiante\": {\n    \"id\": 1,\n    \"nombres\": \"Andrea Paola Cedeño Mora\",\n    \"correo\": \"acedeno@uteq.edu.ec\"\n  },\n  \"tutor\": {\n    \"id\": 10,\n    \"nombres\": \"Carlos Alberto Ruiz León\",\n    \"correo\": \"cruiz@uteq.edu.ec\"\n  },\n  \"archivo\": null,\n  \"fechaRegistro\": \"2026-11-03T09:15:00-05:00\",\n  \"fechaActualizacion\": \"2026-11-03T09:15:00-05:00\"\n}"
+            },
+            {
+              "name": "400 La solicitud tiene parámetros o campos inválidos.",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Aplicación móvil para el seguimiento de prácticas preprofesionales\",\n  \"lineaInvestigacion\": \"Desarrollo de software\",\n  \"problematica\": \"El seguimiento de las prácticas preprofesionales se hace con formularios en papel y correos sueltos, por lo que la carrera no sabe a tiempo cuántas horas lleva registradas cada estudiante.\",\n  \"objetivoGeneral\": \"Desarrollar una aplicación móvil que registre y valide las horas de prácticas preprofesionales de los estudiantes de Ingeniería de Software.\",\n  \"tutorId\": 10,\n  \"periodo\": \"2026-2027\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://sic-uteq.example/errores/validacion\",\n  \"title\": \"Solicitud inválida\",\n  \"status\": 400,\n  \"detail\": \"La solicitud tiene 2 campos con errores.\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"VALIDACION\",\n  \"timestamp\": \"2026-12-03T10:21:07-05:00\",\n  \"errores\": [\n    {\n      \"campo\": \"titulo\",\n      \"mensaje\": \"debe tener entre 10 y 200 caracteres\"\n    },\n    {\n      \"campo\": \"periodo\",\n      \"mensaje\": \"debe tener el formato AAAA-AAAA\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "401 Falta el token, está vencido o su firma no es válida.",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Aplicación móvil para el seguimiento de prácticas preprofesionales\",\n  \"lineaInvestigacion\": \"Desarrollo de software\",\n  \"problematica\": \"El seguimiento de las prácticas preprofesionales se hace con formularios en papel y correos sueltos, por lo que la carrera no sabe a tiempo cuántas horas lleva registradas cada estudiante.\",\n  \"objetivoGeneral\": \"Desarrollar una aplicación móvil que registre y valide las horas de prácticas preprofesionales de los estudiantes de Ingeniería de Software.\",\n  \"tutorId\": 10,\n  \"periodo\": \"2026-2027\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                },
+                {
+                  "key": "WWW-Authenticate",
+                  "value": "Bearer error=\"invalid_token\""
+                }
+              ],
+              "body": "{\n  \"type\": \"https://sic-uteq.example/errores/no-autenticado\",\n  \"title\": \"No autenticado\",\n  \"status\": 401,\n  \"detail\": \"El token de acceso venció. Inicie sesión de nuevo.\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"TOKEN_INVALIDO\",\n  \"timestamp\": \"2026-12-03T10:21:07-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "name": "403 El usuario está autenticado pero su rol no puede hacer esta operación.",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Aplicación móvil para el seguimiento de prácticas preprofesionales\",\n  \"lineaInvestigacion\": \"Desarrollo de software\",\n  \"problematica\": \"El seguimiento de las prácticas preprofesionales se hace con formularios en papel y correos sueltos, por lo que la carrera no sabe a tiempo cuántas horas lleva registradas cada estudiante.\",\n  \"objetivoGeneral\": \"Desarrollar una aplicación móvil que registre y valide las horas de prácticas preprofesionales de los estudiantes de Ingeniería de Software.\",\n  \"tutorId\": 10,\n  \"periodo\": \"2026-2027\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://sic-uteq.example/errores/sin-permiso\",\n  \"title\": \"Sin permiso\",\n  \"status\": 403,\n  \"detail\": \"El rol DOCENTE no puede realizar esta operación.\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"ROL_NO_PERMITIDO\",\n  \"timestamp\": \"2026-12-03T10:21:07-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "name": "404 El tutor indicado no existe o no es docente.",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Aplicación móvil para el seguimiento de prácticas preprofesionales\",\n  \"lineaInvestigacion\": \"Desarrollo de software\",\n  \"problematica\": \"El seguimiento de las prácticas preprofesionales se hace con formularios en papel y correos sueltos, por lo que la carrera no sabe a tiempo cuántas horas lleva registradas cada estudiante.\",\n  \"objetivoGeneral\": \"Desarrollar una aplicación móvil que registre y valide las horas de prácticas preprofesionales de los estudiantes de Ingeniería de Software.\",\n  \"tutorId\": 10,\n  \"periodo\": \"2026-2027\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://sic-uteq.example/errores/tutor-no-encontrado\",\n  \"title\": \"Recurso no encontrado\",\n  \"status\": 404,\n  \"detail\": \"No existe un docente con id 99.\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"TUTOR_NO_ENCONTRADO\",\n  \"timestamp\": \"2026-12-03T10:21:07-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "name": "409 El estudiante ya tiene una propuesta activa o el cronograma no permite registrar temas.",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Aplicación móvil para el seguimiento de prácticas preprofesionales\",\n  \"lineaInvestigacion\": \"Desarrollo de software\",\n  \"problematica\": \"El seguimiento de las prácticas preprofesionales se hace con formularios en papel y correos sueltos, por lo que la carrera no sabe a tiempo cuántas horas lleva registradas cada estudiante.\",\n  \"objetivoGeneral\": \"Desarrollar una aplicación móvil que registre y valide las horas de prácticas preprofesionales de los estudiantes de Ingeniería de Software.\",\n  \"tutorId\": 10,\n  \"periodo\": \"2026-2027\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://sic-uteq.example/errores/fuera-de-cronograma\",\n  \"title\": \"Conflicto con el estado actual\",\n  \"status\": 409,\n  \"detail\": \"El registro de temas del periodo 2026-2027 cerró el 14 de noviembre de 2026.\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"FUERA_DE_CRONOGRAMA\",\n  \"timestamp\": \"2026-12-03T10:21:07-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "name": "500 Error no controlado en el servidor.",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titulo\": \"Aplicación móvil para el seguimiento de prácticas preprofesionales\",\n  \"lineaInvestigacion\": \"Desarrollo de software\",\n  \"problematica\": \"El seguimiento de las prácticas preprofesionales se hace con formularios en papel y correos sueltos, por lo que la carrera no sabe a tiempo cuántas horas lleva registradas cada estudiante.\",\n  \"objetivoGeneral\": \"Desarrollar una aplicación móvil que registre y valide las horas de prácticas preprofesionales de los estudiantes de Ingeniería de Software.\",\n  \"tutorId\": 10,\n  \"periodo\": \"2026-2027\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://sic-uteq.example/errores/interno\",\n  \"title\": \"Error interno\",\n  \"status\": 500,\n  \"detail\": \"Ocurrió un error inesperado. Si persiste, indique el código de seguimiento a soporte.\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"ERROR_INTERNO\",\n  \"timestamp\": \"2026-12-03T10:21:07-05:00\",\n  \"errores\": [],\n  \"seguimientoId\": \"7c1e9a52-3f4d-4b8e-9a61-2d0f5c8b7e34\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "3. Consultar propuesta por id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Devuelve JSON', function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/:propuestaId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                ":propuestaId"
+              ],
+              "variable": [
+                {
+                  "key": "propuestaId",
+                  "value": "{{propuestaId}}",
+                  "description": "Identificador de la propuesta"
+                }
+              ]
+            },
+            "description": "Consulta una propuesta por su identificador\n\nDevuelve la propuesta con los datos del estudiante y del tutor, que ms-propuestas pide a\nms-usuarios. ms-documentos usa esta ruta para confirmar que la propuesta está APROBADA\nantes de aceptar el primer documento (interacción I10)."
+          },
+          "response": [
+            {
+              "name": "200 Propuesta encontrada.",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/:propuestaId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    ":propuestaId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "propuestaId",
+                      "value": "1",
+                      "description": "Identificador de la propuesta"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": 1,\n  \"titulo\": \"Aplicación móvil para el seguimiento de prácticas preprofesionales\",\n  \"lineaInvestigacion\": \"Desarrollo de software\",\n  \"problematica\": \"El seguimiento de las prácticas preprofesionales se hace con formularios en papel y correos sueltos, por lo que la carrera no sabe a tiempo cuántas horas lleva registradas cada estudiante.\",\n  \"objetivoGeneral\": \"Desarrollar una aplicación móvil que registre y valide las horas de prácticas preprofesionales de los estudiantes de Ingeniería de Software.\",\n  \"estado\": \"EN_REVISION\",\n  \"periodo\": \"2026-2027\",\n  \"estudiante\": {\n    \"id\": 1,\n    \"nombres\": \"Andrea Paola Cedeño Mora\",\n    \"correo\": \"acedeno@uteq.edu.ec\"\n  },\n  \"tutor\": {\n    \"id\": 10,\n    \"nombres\": \"Carlos Alberto Ruiz León\",\n    \"correo\": \"cruiz@uteq.edu.ec\"\n  },\n  \"archivo\": {\n    \"nombre\": \"propuesta-cedeno-mora.pdf\",\n    \"tamanioBytes\": 1843200,\n    \"sha256\": \"9f2c4b1e7a0d3c58e6b21f4a9d7c0e3b5a8f1d2c6e4b7a9d0c3f5e8a1b2d4c6e\",\n    \"fechaCarga\": \"2026-11-10T11:02:45-05:00\"\n  },\n  \"fechaRegistro\": \"2026-11-03T09:15:00-05:00\",\n  \"fechaActualizacion\": \"2026-11-10T11:02:45-05:00\"\n}"
+            },
+            {
+              "name": "400 La solicitud tiene parámetros o campos inválidos.",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/:propuestaId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    ":propuestaId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "propuestaId",
+                      "value": "1",
+                      "description": "Identificador de la propuesta"
+                    }
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://sic-uteq.example/errores/validacion\",\n  \"title\": \"Solicitud inválida\",\n  \"status\": 400,\n  \"detail\": \"La solicitud tiene 2 campos con errores.\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"VALIDACION\",\n  \"timestamp\": \"2026-12-03T10:21:07-05:00\",\n  \"errores\": [\n    {\n      \"campo\": \"titulo\",\n      \"mensaje\": \"debe tener entre 10 y 200 caracteres\"\n    },\n    {\n      \"campo\": \"periodo\",\n      \"mensaje\": \"debe tener el formato AAAA-AAAA\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "401 Falta el token, está vencido o su firma no es válida.",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/:propuestaId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    ":propuestaId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "propuestaId",
+                      "value": "1",
+                      "description": "Identificador de la propuesta"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                },
+                {
+                  "key": "WWW-Authenticate",
+                  "value": "Bearer error=\"invalid_token\""
+                }
+              ],
+              "body": "{\n  \"type\": \"https://sic-uteq.example/errores/no-autenticado\",\n  \"title\": \"No autenticado\",\n  \"status\": 401,\n  \"detail\": \"El token de acceso venció. Inicie sesión de nuevo.\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"TOKEN_INVALIDO\",\n  \"timestamp\": \"2026-12-03T10:21:07-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "name": "404 No existe una propuesta con ese identificador.",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/:propuestaId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    ":propuestaId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "propuestaId",
+                      "value": "999",
+                      "description": "Identificador de la propuesta"
+                    }
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://sic-uteq.example/errores/propuesta-no-encontrada\",\n  \"title\": \"Recurso no encontrado\",\n  \"status\": 404,\n  \"detail\": \"No existe la propuesta con id 999.\",\n  \"instance\": \"/api/v1/propuestas/999\",\n  \"codigo\": \"PROPUESTA_NO_ENCONTRADA\",\n  \"timestamp\": \"2026-12-03T10:21:07-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "name": "500 Error no controlado en el servidor.",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/:propuestaId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    ":propuestaId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "propuestaId",
+                      "value": "1",
+                      "description": "Identificador de la propuesta"
+                    }
+                  ]
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://sic-uteq.example/errores/interno\",\n  \"title\": \"Error interno\",\n  \"status\": 500,\n  \"detail\": \"Ocurrió un error inesperado. Si persiste, indique el código de seguimiento a soporte.\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"ERROR_INTERNO\",\n  \"timestamp\": \"2026-12-03T10:21:07-05:00\",\n  \"errores\": [],\n  \"seguimientoId\": \"7c1e9a52-3f4d-4b8e-9a61-2d0f5c8b7e34\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "4. Cargar PDF de la propuesta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Devuelve JSON', function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/:propuestaId/archivo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                ":propuestaId",
+                "archivo"
+              ],
+              "variable": [
+                {
+                  "key": "propuestaId",
+                  "value": "{{propuestaId}}",
+                  "description": "Identificador de la propuesta"
+                }
+              ]
+            },
+            "description": "Carga o reemplaza el PDF de la propuesta (HU-01)\n\nSolo el estudiante dueño de la propuesta. Acepta un PDF de hasta 10 MB y solo si el tema\nestá aprobado (`TEMA_APROBADO`) o si la propuesta sigue en `EN_REVISION`. Al guardar,\ncalcula la huella SHA-256 del archivo y deja la propuesta en `EN_REVISION`.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": "propuesta-cedeno-mora.pdf",
+                  "description": "PDF de la propuesta, máximo 10 MB"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 Archivo guardado. Devuelve la propuesta actualizada.",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/:propuestaId/archivo",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    ":propuestaId",
+                    "archivo"
+                  ],
+                  "variable": [
+                    {
+                      "key": "propuestaId",
+                      "value": "1",
+                      "description": "Identificador de la propuesta"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "archivo",
+                      "type": "file",
+                      "src": "propuesta-cedeno-mora.pdf",
+                      "description": "PDF de la propuesta, máximo 10 MB"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": 1,\n  \"titulo\": \"Aplicación móvil para el seguimiento de prácticas preprofesionales\",\n  \"lineaInvestigacion\": \"Desarrollo de software\",\n  \"problematica\": \"El seguimiento de las prácticas preprofesionales se hace con formularios en papel y correos sueltos, por lo que la carrera no sabe a tiempo cuántas horas lleva registradas cada estudiante.\",\n  \"objetivoGeneral\": \"Desarrollar una aplicación móvil que registre y valide las horas de prácticas preprofesionales de los estudiantes de Ingeniería de Software.\",\n  \"estado\": \"EN_REVISION\",\n  \"periodo\": \"2026-2027\",\n  \"estudiante\": {\n    \"id\": 1,\n    \"nombres\": \"Andrea Paola Cedeño Mora\",\n    \"correo\": \"acedeno@uteq.edu.ec\"\n  },\n  \"tutor\": {\n    \"id\": 10,\n    \"nombres\": \"Carlos Alberto Ruiz León\",\n    \"correo\": \"cruiz@uteq.edu.ec\"\n  },\n  \"archivo\": {\n    \"nombre\": \"propuesta-cedeno-mora.pdf\",\n    \"tamanioBytes\": 1843200,\n    \"sha256\": \"9f2c4b1e7a0d3c58e6b21f4a9d7c0e3b5a8f1d2c6e4b7a9d0c3f5e8a1b2d4c6e\",\n    \"fechaCarga\": \"2026-11-10T11:02:45-05:00\"\n  },\n  \"fechaRegistro\": \"2026-11-03T09:15:00-05:00\",\n  \"fechaActualizacion\": \"2026-11-10T11:02:45-05:00\"\n}"
+            },
+            {
+              "name": "400 El archivo no es PDF, está vacío o supera los 10 MB.",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/:propuestaId/archivo",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    ":propuestaId",
+                    "archivo"
+                  ],
+                  "variable": [
+                    {
+                      "key": "propuestaId",
+                      "value": "1",
+                      "description": "Identificador de la propuesta"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "archivo",
+                      "type": "file",
+                      "src": "propuesta-cedeno-mora.pdf",
+                      "description": "PDF de la propuesta, máximo 10 MB"
+                    }
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://sic-uteq.example/errores/validacion\",\n  \"title\": \"Solicitud inválida\",\n  \"status\": 400,\n  \"detail\": \"El archivo no se puede aceptar.\",\n  \"instance\": \"/api/v1/propuestas/1/archivo\",\n  \"codigo\": \"ARCHIVO_INVALIDO\",\n  \"timestamp\": \"2026-12-03T10:21:07-05:00\",\n  \"errores\": [\n    {\n      \"campo\": \"archivo\",\n      \"mensaje\": \"debe ser un PDF de 10 MB como máximo\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "401 Falta el token, está vencido o su firma no es válida.",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/:propuestaId/archivo",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    ":propuestaId",
+                    "archivo"
+                  ],
+                  "variable": [
+                    {
+                      "key": "propuestaId",
+                      "value": "1",
+                      "description": "Identificador de la propuesta"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "archivo",
+                      "type": "file",
+                      "src": "propuesta-cedeno-mora.pdf",
+                      "description": "PDF de la propuesta, máximo 10 MB"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                },
+                {
+                  "key": "WWW-Authenticate",
+                  "value": "Bearer error=\"invalid_token\""
+                }
+              ],
+              "body": "{\n  \"type\": \"https://sic-uteq.example/errores/no-autenticado\",\n  \"title\": \"No autenticado\",\n  \"status\": 401,\n  \"detail\": \"El token de acceso venció. Inicie sesión de nuevo.\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"TOKEN_INVALIDO\",\n  \"timestamp\": \"2026-12-03T10:21:07-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "name": "403 El usuario está autenticado pero su rol no puede hacer esta operación.",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/:propuestaId/archivo",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    ":propuestaId",
+                    "archivo"
+                  ],
+                  "variable": [
+                    {
+                      "key": "propuestaId",
+                      "value": "1",
+                      "description": "Identificador de la propuesta"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "archivo",
+                      "type": "file",
+                      "src": "propuesta-cedeno-mora.pdf",
+                      "description": "PDF de la propuesta, máximo 10 MB"
+                    }
+                  ]
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://sic-uteq.example/errores/sin-permiso\",\n  \"title\": \"Sin permiso\",\n  \"status\": 403,\n  \"detail\": \"El rol DOCENTE no puede realizar esta operación.\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"ROL_NO_PERMITIDO\",\n  \"timestamp\": \"2026-12-03T10:21:07-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "name": "404 No existe una propuesta con ese identificador.",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/:propuestaId/archivo",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    ":propuestaId",
+                    "archivo"
+                  ],
+                  "variable": [
+                    {
+                      "key": "propuestaId",
+                      "value": "999",
+                      "description": "Identificador de la propuesta"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "archivo",
+                      "type": "file",
+                      "src": "propuesta-cedeno-mora.pdf",
+                      "description": "PDF de la propuesta, máximo 10 MB"
+                    }
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://sic-uteq.example/errores/propuesta-no-encontrada\",\n  \"title\": \"Recurso no encontrado\",\n  \"status\": 404,\n  \"detail\": \"No existe la propuesta con id 999.\",\n  \"instance\": \"/api/v1/propuestas/999\",\n  \"codigo\": \"PROPUESTA_NO_ENCONTRADA\",\n  \"timestamp\": \"2026-12-03T10:21:07-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "name": "409 El tema todavía no está aprobado o la propuesta ya fue decidida.",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/:propuestaId/archivo",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    ":propuestaId",
+                    "archivo"
+                  ],
+                  "variable": [
+                    {
+                      "key": "propuestaId",
+                      "value": "2",
+                      "description": "Identificador de la propuesta"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "archivo",
+                      "type": "file",
+                      "src": "propuesta-cedeno-mora.pdf",
+                      "description": "PDF de la propuesta, máximo 10 MB"
+                    }
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://sic-uteq.example/errores/tema-no-aprobado\",\n  \"title\": \"Conflicto con el estado actual\",\n  \"status\": 409,\n  \"detail\": \"La propuesta 2 está en TEMA_PENDIENTE. El PDF se carga cuando la comisión aprueba el tema.\",\n  \"instance\": \"/api/v1/propuestas/2/archivo\",\n  \"codigo\": \"TEMA_NO_APROBADO\",\n  \"timestamp\": \"2026-12-03T10:21:07-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "name": "500 Error no controlado en el servidor.",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/:propuestaId/archivo",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    ":propuestaId",
+                    "archivo"
+                  ],
+                  "variable": [
+                    {
+                      "key": "propuestaId",
+                      "value": "1",
+                      "description": "Identificador de la propuesta"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "archivo",
+                      "type": "file",
+                      "src": "propuesta-cedeno-mora.pdf",
+                      "description": "PDF de la propuesta, máximo 10 MB"
+                    }
+                  ]
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://sic-uteq.example/errores/interno\",\n  \"title\": \"Error interno\",\n  \"status\": 500,\n  \"detail\": \"Ocurrió un error inesperado. Si persiste, indique el código de seguimiento a soporte.\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"ERROR_INTERNO\",\n  \"timestamp\": \"2026-12-03T10:21:07-05:00\",\n  \"errores\": [],\n  \"seguimientoId\": \"7c1e9a52-3f4d-4b8e-9a61-2d0f5c8b7e34\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Decisiones",
+      "item": [
+        {
+          "name": "5. Historial de decisiones",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Devuelve JSON', function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/:propuestaId/decisiones?page=0&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                ":propuestaId",
+                "decisiones"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ],
+              "variable": [
+                {
+                  "key": "propuestaId",
+                  "value": "{{propuestaId}}",
+                  "description": "Identificador de la propuesta"
+                }
+              ]
+            },
+            "description": "Historial de decisiones de una propuesta, paginado\n\nLista las decisiones sobre el tema y sobre la propuesta, de la más reciente a la más antigua."
+          },
+          "response": [
+            {
+              "name": "200 Página de decisiones.",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/:propuestaId/decisiones?page=0&size=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    ":propuestaId",
+                    "decisiones"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "0"
+                    },
+                    {
+                      "key": "size",
+                      "value": "20"
+                    }
+                  ],
+                  "variable": [
+                    {
+                      "key": "propuestaId",
+                      "value": "1",
+                      "description": "Identificador de la propuesta"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"contenido\": [\n    {\n      \"id\": 7,\n      \"etapa\": \"TEMA\",\n      \"resultado\": \"APROBADA\",\n      \"observaciones\": \"Tema pertinente con la línea de Desarrollo de software.\",\n      \"estadoPropuesta\": \"TEMA_APROBADO\",\n      \"registradaPor\": {\n        \"id\": 21,\n        \"nombres\": \"María Fernanda Vera Zambrano\",\n        \"correo\": \"mvera@uteq.edu.ec\"\n      },\n      \"fechaRegistro\": \"2026-11-06T15:30:00-05:00\"\n    }\n  ],\n  \"pagina\": 0,\n  \"tamanio\": 20,\n  \"totalElementos\": 1,\n  \"totalPaginas\": 1\n}"
+            },
+            {
+              "name": "400 La solicitud tiene parámetros o campos inválidos.",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/:propuestaId/decisiones?page=0&size=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    ":propuestaId",
+                    "decisiones"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "0"
+                    },
+                    {
+                      "key": "size",
+                      "value": "20"
+                    }
+                  ],
+                  "variable": [
+                    {
+                      "key": "propuestaId",
+                      "value": "1",
+                      "description": "Identificador de la propuesta"
+                    }
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://sic-uteq.example/errores/validacion\",\n  \"title\": \"Solicitud inválida\",\n  \"status\": 400,\n  \"detail\": \"La solicitud tiene 2 campos con errores.\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"VALIDACION\",\n  \"timestamp\": \"2026-12-03T10:21:07-05:00\",\n  \"errores\": [\n    {\n      \"campo\": \"titulo\",\n      \"mensaje\": \"debe tener entre 10 y 200 caracteres\"\n    },\n    {\n      \"campo\": \"periodo\",\n      \"mensaje\": \"debe tener el formato AAAA-AAAA\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "401 Falta el token, está vencido o su firma no es válida.",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/:propuestaId/decisiones?page=0&size=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    ":propuestaId",
+                    "decisiones"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "0"
+                    },
+                    {
+                      "key": "size",
+                      "value": "20"
+                    }
+                  ],
+                  "variable": [
+                    {
+                      "key": "propuestaId",
+                      "value": "1",
+                      "description": "Identificador de la propuesta"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                },
+                {
+                  "key": "WWW-Authenticate",
+                  "value": "Bearer error=\"invalid_token\""
+                }
+              ],
+              "body": "{\n  \"type\": \"https://sic-uteq.example/errores/no-autenticado\",\n  \"title\": \"No autenticado\",\n  \"status\": 401,\n  \"detail\": \"El token de acceso venció. Inicie sesión de nuevo.\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"TOKEN_INVALIDO\",\n  \"timestamp\": \"2026-12-03T10:21:07-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "name": "404 No existe una propuesta con ese identificador.",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/:propuestaId/decisiones?page=0&size=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    ":propuestaId",
+                    "decisiones"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "0"
+                    },
+                    {
+                      "key": "size",
+                      "value": "20"
+                    }
+                  ],
+                  "variable": [
+                    {
+                      "key": "propuestaId",
+                      "value": "999",
+                      "description": "Identificador de la propuesta"
+                    }
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://sic-uteq.example/errores/propuesta-no-encontrada\",\n  \"title\": \"Recurso no encontrado\",\n  \"status\": 404,\n  \"detail\": \"No existe la propuesta con id 999.\",\n  \"instance\": \"/api/v1/propuestas/999\",\n  \"codigo\": \"PROPUESTA_NO_ENCONTRADA\",\n  \"timestamp\": \"2026-12-03T10:21:07-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "name": "500 Error no controlado en el servidor.",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/:propuestaId/decisiones?page=0&size=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    ":propuestaId",
+                    "decisiones"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "0"
+                    },
+                    {
+                      "key": "size",
+                      "value": "20"
+                    }
+                  ],
+                  "variable": [
+                    {
+                      "key": "propuestaId",
+                      "value": "1",
+                      "description": "Identificador de la propuesta"
+                    }
+                  ]
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://sic-uteq.example/errores/interno\",\n  \"title\": \"Error interno\",\n  \"status\": 500,\n  \"detail\": \"Ocurrió un error inesperado. Si persiste, indique el código de seguimiento a soporte.\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"ERROR_INTERNO\",\n  \"timestamp\": \"2026-12-03T10:21:07-05:00\",\n  \"errores\": [],\n  \"seguimientoId\": \"7c1e9a52-3f4d-4b8e-9a61-2d0f5c8b7e34\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "6. Registrar decisión de la comisión",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Devuelve JSON', function () { pm.response.to.be.json; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/propuestas/:propuestaId/decisiones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "propuestas",
+                ":propuestaId",
+                "decisiones"
+              ],
+              "variable": [
+                {
+                  "key": "propuestaId",
+                  "value": "{{propuestaId}}",
+                  "description": "Identificador de la propuesta"
+                }
+              ]
+            },
+            "description": "Registra la decisión de la comisión sobre el tema o la propuesta (HU-12, HU-02)\n\nSolo los roles COMISION y COORDINADOR. Con `etapa: TEMA` la propuesta debe estar en\n`TEMA_PENDIENTE`; con `etapa: PROPUESTA` debe estar en `EN_REVISION`. Un rechazo sin\nobservaciones devuelve 400. El servicio guarda quién decidió y cuándo, y publica el evento\n`propuesta.decidida` en RabbitMQ para que ms-notificaciones avise al estudiante.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"etapa\": \"PROPUESTA\",\n  \"resultado\": \"RECHAZADA\",\n  \"observaciones\": \"El objetivo general no se puede medir. Reformular con un indicador y ajustar el alcance a una sola carrera.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Decisión registrada.",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/:propuestaId/decisiones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    ":propuestaId",
+                    "decisiones"
+                  ],
+                  "variable": [
+                    {
+                      "key": "propuestaId",
+                      "value": "1",
+                      "description": "Identificador de la propuesta"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"etapa\": \"PROPUESTA\",\n  \"resultado\": \"RECHAZADA\",\n  \"observaciones\": \"El objetivo general no se puede medir. Reformular con un indicador y ajustar el alcance a una sola carrera.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Location",
+                  "value": "/api/v1/propuestas/1/decisiones/8"
+                }
+              ],
+              "body": "{\n  \"id\": 8,\n  \"etapa\": \"PROPUESTA\",\n  \"resultado\": \"RECHAZADA\",\n  \"observaciones\": \"El objetivo general no se puede medir. Reformular con un indicador y ajustar el alcance a una sola carrera.\",\n  \"estadoPropuesta\": \"RECHAZADA\",\n  \"registradaPor\": {\n    \"id\": 21,\n    \"nombres\": \"María Fernanda Vera Zambrano\",\n    \"correo\": \"mvera@uteq.edu.ec\"\n  },\n  \"fechaRegistro\": \"2026-11-17T10:05:00-05:00\"\n}"
+            },
+            {
+              "name": "400 Faltan campos o se intentó rechazar sin observaciones.",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/:propuestaId/decisiones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    ":propuestaId",
+                    "decisiones"
+                  ],
+                  "variable": [
+                    {
+                      "key": "propuestaId",
+                      "value": "1",
+                      "description": "Identificador de la propuesta"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"etapa\": \"PROPUESTA\",\n  \"resultado\": \"RECHAZADA\",\n  \"observaciones\": \"El objetivo general no se puede medir. Reformular con un indicador y ajustar el alcance a una sola carrera.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://sic-uteq.example/errores/validacion\",\n  \"title\": \"Solicitud inválida\",\n  \"status\": 400,\n  \"detail\": \"La solicitud tiene 1 campo con errores.\",\n  \"instance\": \"/api/v1/propuestas/1/decisiones\",\n  \"codigo\": \"VALIDACION\",\n  \"timestamp\": \"2026-12-03T10:21:07-05:00\",\n  \"errores\": [\n    {\n      \"campo\": \"observaciones\",\n      \"mensaje\": \"es obligatoria cuando el resultado es RECHAZADA\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "401 Falta el token, está vencido o su firma no es válida.",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/:propuestaId/decisiones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    ":propuestaId",
+                    "decisiones"
+                  ],
+                  "variable": [
+                    {
+                      "key": "propuestaId",
+                      "value": "1",
+                      "description": "Identificador de la propuesta"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"etapa\": \"PROPUESTA\",\n  \"resultado\": \"RECHAZADA\",\n  \"observaciones\": \"El objetivo general no se puede medir. Reformular con un indicador y ajustar el alcance a una sola carrera.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                },
+                {
+                  "key": "WWW-Authenticate",
+                  "value": "Bearer error=\"invalid_token\""
+                }
+              ],
+              "body": "{\n  \"type\": \"https://sic-uteq.example/errores/no-autenticado\",\n  \"title\": \"No autenticado\",\n  \"status\": 401,\n  \"detail\": \"El token de acceso venció. Inicie sesión de nuevo.\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"TOKEN_INVALIDO\",\n  \"timestamp\": \"2026-12-03T10:21:07-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "name": "403 El usuario está autenticado pero su rol no puede hacer esta operación.",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/:propuestaId/decisiones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    ":propuestaId",
+                    "decisiones"
+                  ],
+                  "variable": [
+                    {
+                      "key": "propuestaId",
+                      "value": "1",
+                      "description": "Identificador de la propuesta"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"etapa\": \"PROPUESTA\",\n  \"resultado\": \"RECHAZADA\",\n  \"observaciones\": \"El objetivo general no se puede medir. Reformular con un indicador y ajustar el alcance a una sola carrera.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://sic-uteq.example/errores/sin-permiso\",\n  \"title\": \"Sin permiso\",\n  \"status\": 403,\n  \"detail\": \"El rol DOCENTE no puede realizar esta operación.\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"ROL_NO_PERMITIDO\",\n  \"timestamp\": \"2026-12-03T10:21:07-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "name": "404 No existe una propuesta con ese identificador.",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/:propuestaId/decisiones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    ":propuestaId",
+                    "decisiones"
+                  ],
+                  "variable": [
+                    {
+                      "key": "propuestaId",
+                      "value": "999",
+                      "description": "Identificador de la propuesta"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"etapa\": \"PROPUESTA\",\n  \"resultado\": \"RECHAZADA\",\n  \"observaciones\": \"El objetivo general no se puede medir. Reformular con un indicador y ajustar el alcance a una sola carrera.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://sic-uteq.example/errores/propuesta-no-encontrada\",\n  \"title\": \"Recurso no encontrado\",\n  \"status\": 404,\n  \"detail\": \"No existe la propuesta con id 999.\",\n  \"instance\": \"/api/v1/propuestas/999\",\n  \"codigo\": \"PROPUESTA_NO_ENCONTRADA\",\n  \"timestamp\": \"2026-12-03T10:21:07-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "name": "409 La propuesta no está en el estado que exige la etapa.",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/:propuestaId/decisiones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    ":propuestaId",
+                    "decisiones"
+                  ],
+                  "variable": [
+                    {
+                      "key": "propuestaId",
+                      "value": "1",
+                      "description": "Identificador de la propuesta"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"etapa\": \"PROPUESTA\",\n  \"resultado\": \"RECHAZADA\",\n  \"observaciones\": \"El objetivo general no se puede medir. Reformular con un indicador y ajustar el alcance a una sola carrera.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://sic-uteq.example/errores/estado-no-permitido\",\n  \"title\": \"Conflicto con el estado actual\",\n  \"status\": 409,\n  \"detail\": \"La propuesta 1 ya fue decidida (APROBADA).\",\n  \"instance\": \"/api/v1/propuestas/1/decisiones\",\n  \"codigo\": \"ESTADO_NO_PERMITIDO\",\n  \"timestamp\": \"2026-12-03T10:21:07-05:00\",\n  \"errores\": []\n}"
+            },
+            {
+              "name": "500 Error no controlado en el servidor.",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/propuestas/:propuestaId/decisiones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "propuestas",
+                    ":propuestaId",
+                    "decisiones"
+                  ],
+                  "variable": [
+                    {
+                      "key": "propuestaId",
+                      "value": "1",
+                      "description": "Identificador de la propuesta"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"etapa\": \"PROPUESTA\",\n  \"resultado\": \"RECHAZADA\",\n  \"observaciones\": \"El objetivo general no se puede medir. Reformular con un indicador y ajustar el alcance a una sola carrera.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://sic-uteq.example/errores/interno\",\n  \"title\": \"Error interno\",\n  \"status\": 500,\n  \"detail\": \"Ocurrió un error inesperado. Si persiste, indique el código de seguimiento a soporte.\",\n  \"instance\": \"/api/v1/propuestas\",\n  \"codigo\": \"ERROR_INTERNO\",\n  \"timestamp\": \"2026-12-03T10:21:07-05:00\",\n  \"errores\": [],\n  \"seguimientoId\": \"7c1e9a52-3f4d-4b8e-9a61-2d0f5c8b7e34\"\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
