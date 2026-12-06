@@ -1,0 +1,98 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[spanish,es-noquoting,es-tabla,es-nolists]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2cm]{geometry}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\usepackage{csquotes}
+\setlist{nosep,leftmargin=1.2em}
+\setlength{\parskip}{0.35em}
+\setlength{\parindent}{0pt}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\input{../datos}
+\renewcommand{\actividad}{GA-TL-04: Taller de diseño y documentación del API REST con OpenAPI 3}
+\renewcommand{\fechaentrega}{5 de diciembre de 2026}
+
+\begin{document}
+\begin{center}
+{\bfseries \universidad\ -- Carrera de \carrera}\par
+\asignatura, \nivel. Docente: \docente\par
+{\large\bfseries \actividad}\par
+\proyecto\par
+Estudiante: \integranteA. Fecha: \fechaentrega
+\end{center}
+
+\section*{1. Servicio documentado}
+
+Documenté ms-propuestas, que es por donde empieza el proceso de titulación en SIC-UTEQ. El estudiante registra su tema y la comisión formativa lo aprueba o lo rechaza; con el tema aprobado, el estudiante sube la propuesta en PDF y la comisión toma la decisión final. Si la propuesta no está aprobada, el resto del sistema no avanza, porque ms-documentos la consulta antes de aceptar el primer documento (interacción I10).
+
+El contrato (OpenAPI 3.0.3) y la colección de Postman están en \path{docs/ga-tl-04-bueno/api/}. El contrato del equipo para la entrega 2 está en \path{api/openapi.yaml}, en la raíz del repositorio, y mis compañeros tienen sus talleres en \path{docs/ga-tl-04/} y \path{docs/ga-tl-04-mendoza/}. Puse el mío en una carpeta aparte para no mezclarlos.
+
+\section*{2. Decisiones de diseño}
+
+\subsection*{Nombres de recursos}
+
+Todas las rutas empiezan con \texttt{/api/v1/propuestas}, el prefijo que ADR-003 le asigna a ms-propuestas en el gateway. El tema no tiene recurso propio porque es la primera etapa de la misma propuesta. Así la regla \enquote{sin tema aprobado no hay PDF} se revisa sobre un solo registro.
+
+El PDF es el subrecurso \texttt{/archivo} y se sube con \texttt{PUT}: cada propuesta tiene un solo archivo, y si se carga dos veces el resultado es el mismo. Las decisiones de la comisión, en cambio, forman la colección \texttt{/decisiones}. Cada una se crea con \texttt{POST} y se guarda con quién decidió y cuándo, que es lo que pide HU-02. Preferí no tener rutas como \texttt{/aprobar} ni un \texttt{PATCH} sobre el estado. El estado solo cambia cuando se registra una decisión o se carga el archivo, y por eso las reglas de transición están en un único lugar.
+
+\subsection*{Versionado y paginación}
+
+La versión va en la ruta (\texttt{/api/v1}) para que una futura v2 pueda convivir con la v1 mientras el frontend se actualiza. Los dos listados reciben \texttt{page} (empieza en 0) y \texttt{size} (20 por defecto, máximo 100); el de propuestas acepta además \texttt{sort}. La respuesta usa los mismos campos en ambos casos: \texttt{contenido}, \texttt{pagina}, \texttt{tamanio}, \texttt{totalElementos} y \texttt{totalPaginas}.
+
+\subsection*{Códigos de estado}
+
+Las consultas y la carga del archivo responden 200. Crear una propuesta o una decisión devuelve 201 con la cabecera \texttt{Location}. El 400 es para solicitudes mal formadas o que no cumplen el esquema, como un título demasiado corto, un archivo que no es PDF o un rechazo sin observaciones.
+
+Todas las rutas pueden responder 401 si falta el JWT o ya venció (RNF-08). El 403 aparece cuando el token es válido pero el rol no tiene permiso, por ejemplo si un estudiante intenta registrar una decisión. El 404 sale cuando no existe la propuesta, el tutor o el periodo.
+
+Agregué el 409 para solicitudes que están bien escritas pero chocan con el estado actual: subir el PDF con el tema todavía pendiente, o decidir sobre una propuesta que ya fue decidida. Al separarlo del 400, el frontend sabe que el problema no está en el formulario. Los errores no controlados devuelven 500 con un \texttt{seguimientoId} para buscarlos en los logs.
+
+\subsection*{Formato de errores}
+
+Los errores usan \texttt{application/problem+json} de la RFC 9457, con sus campos \texttt{type}, \texttt{title}, \texttt{status}, \texttt{detail} e \texttt{instance}. Les sumé tres: \texttt{codigo}, que es estable y le permite al frontend reaccionar sin leer el mensaje; \texttt{timestamp}; y \texttt{errores}, con los campos inválidos (vacía cuando el error no es de validación). Es un solo esquema, \texttt{Error}, y lo referencian todos los endpoints. El gateway devuelve el mismo formato en sus 401.
+
+\section*{3. Endpoints y requisitos funcionales}
+
+En la tabla, \texttt{...} equivale a \texttt{/api/v1/propuestas}.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}L{1.0cm}L{5.2cm}L{2.6cm}Y@{}}
+\toprule
+Método & Ruta & Requisito & Para qué sirve \\
+\midrule
+GET & \path{/api/v1/propuestas} & RF-02, RF-11 (HU-02, HU-12) & La comisión ve los temas y las propuestas del periodo; el estudiante solo ve las suyas. \\
+POST & \path{/api/v1/propuestas} & RF-11 (HU-12) & El estudiante registra su tema dentro del cronograma. \\
+GET & \path{.../{propuestaId}} & RF-01, RF-02 (HU-01, HU-02) & Devuelve la propuesta con el estudiante y el tutor. ms-documentos la usa para confirmar que está APROBADA. \\
+PUT & \path{.../{propuestaId}/archivo} & RF-01 (HU-01) & Sube el PDF (hasta 10 MB) cuando el tema ya está aprobado. \\
+GET & \path{.../{propuestaId}/decisiones} & RF-02 (HU-02) & Muestra el historial de decisiones de la propuesta. \\
+POST & \path{.../{propuestaId}/decisiones} & RF-02, RF-11, RF-10 (HU-02, HU-12, HU-03) & La comisión aprueba o rechaza el tema o la propuesta. Publica \texttt{propuesta.decidida} para que se avise al estudiante. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section*{4. Aportes}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}L{4.4cm}Y@{}}
+\toprule
+Autor & Aporte \\
+\midrule
+\integranteA & Hice el contrato OpenAPI con sus seis endpoints, los esquemas, la seguridad Bearer JWT y el formato de error. También lo validé en Swagger Editor, armé la colección y el entorno de Postman con los mismos ejemplos del contrato y redacté este documento. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Los commits de este trabajo están en el historial del repositorio:\\
+\mbox{\url{\repo}}
+\end{document}

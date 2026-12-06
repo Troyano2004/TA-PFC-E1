@@ -11,7 +11,7 @@ Con el contrato armé una colección de Postman que usa los mismos ejemplos, y u
 
 ## Por qué está en esta carpeta
 
-El enunciado pide `docs/api/` para el contrato y la colección, y `docs/` para el documento. En este repositorio `docs/api/` queda para el contrato del equipo de la entrega 2, y `docs/ga-tl-04/` es el taller de otro compañero. Para no pisar ninguno de los dos, puse el mío en `docs/ga-tl-04-bueno/` y adentro mantuve la misma organización.
+El enunciado pide `docs/api/` para el contrato y la colección, y `docs/` para el documento. En este repositorio el contrato del equipo para la entrega 2 está en `api/openapi.yaml`, en la raíz, y mis compañeros tienen sus talleres en `docs/ga-tl-04/` y `docs/ga-tl-04-mendoza/`. Para no mezclar el mío con ninguno de esos, lo puse en `docs/ga-tl-04-bueno/` y adentro mantuve la misma organización.
 
 ## Contenido
 
