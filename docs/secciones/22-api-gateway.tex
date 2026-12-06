@@ -1,0 +1,68 @@
+\section{API Gateway}\label{sec:gateway}
+
+El gateway es el único contenedor que publica un puerto. Usamos Spring Cloud Gateway~5 sobre WebFlux, porque el equipo ya trabaja con Spring Boot y la configuración de rutas, filtros y cortocircuitos se escribe en el mismo \texttt{application.yml} que los servicios. Su código está en \path{gateway/}.
+
+\subsection{Tabla de rutas}
+
+La tabla~\ref{tab:rutas} es la misma configuración de \path{gateway/src/main/resources/application.yml}. El gateway reenvía la ruta sin reescribirla, así que la ruta externa y la interna son iguales. Las rutas se evalúan en orden y la última, \texttt{legado}, recibe solo lo que no coincidió con ninguna anterior.
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}L{4.3cm}L{1.7cm}L{3.2cm}L{1.3cm}L{4.1cm}@{}}
+\caption{Rutas del API Gateway}\label{tab:rutas}\\
+\toprule
+Ruta externa & Métodos & Servicio de destino & JWT & Límite (por segundo, ráfaga) \\
+\midrule
+\endfirsthead
+\toprule
+Ruta externa & Métodos & Servicio de destino & JWT & Límite (por segundo, ráfaga) \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\path{/api/v1/auth/login}, \path{/api/v1/auth/renovar} & POST & ms-usuarios:8081 & No & 5 y 10, por IP \\
+\path{/api/v1/usuarios/**} & GET & ms-usuarios:8081 & Sí & 20 y 40, por usuario \\
+\path{/api/v1/propuestas/**} & GET, POST, PUT & ms-propuestas:8082 & Sí & 20 y 40, por usuario \\
+\path{/api/v1/documentos/**}, \path{/api/v1/tutorias/**} & GET, POST, PUT & ms-documentos:8083 & Sí & 2 y 5, por usuario \\
+\path{/api/v1/sustentaciones/**}, \path{/api/v1/actas/**} & GET, POST & ms-evaluacion:8084 & Sí & 20 y 40, por usuario \\
+\path{/api/v1/notificaciones/**} & GET, PUT & ms-notificaciones:8085 & Sí & Sin límite \\
+\path{/ws/**} & WebSocket & ms-notificaciones:8085 & Sí & Sin límite \\
+\path{/api/**} (el resto) & Todos & uteq-export & Sí & Sin límite \\
+\end{longtable}
+\endgroup
+
+Las rutas de ms-documentos, ms-evaluacion, ms-notificaciones y uteq-export ya están configuradas aunque esos contenedores no existen en la prueba de concepto. Mientras no estén, su cortocircuito responde 503 con el formato de error, que es justo el comportamiento que queremos cuando un servicio está caído.
+
+\subsection{Autenticación con JWT}
+
+El flujo completo es este:
+
+\begin{enumerate}
+  \item La aplicación web envía correo y contraseña a \path{POST /api/v1/auth/login}. Es una de las dos rutas públicas.
+  \item ms-usuarios compara la contraseña con su hash BCrypt y, si coincide, firma un JWT con su clave privada RSA (RS256). El token lleva el id del usuario en \texttt{sub}, su rol en \texttt{rol}, su correo, el emisor \texttt{sic-uteq} y vence a los 60 minutos (RNF-08). Junto con el JWT devuelve un token de renovación.
+  \item La aplicación web manda el JWT en la cabecera \texttt{Authorization: Bearer} en cada petición.
+  \item El filtro de autenticación del gateway comprueba la firma con la clave pública de ms-usuarios, que descarga de \path{/api/v1/auth/jwks} la primera vez y guarda. Si el token falta, está vencido o la firma no coincide, responde 401 sin tocar ningún servicio.
+  \item El servicio de destino vuelve a comprobar la firma con la misma clave (sección~\ref{sec:seguridad}) y usa el rol para decidir qué puede ver o hacer quien llama.
+\end{enumerate}
+
+De Almeida y Canedo revisaron la literatura sobre autenticación en microservicios y encontraron que los mecanismos más usados para resolverla son OAuth~2.0, OpenID Connect, el API Gateway y JWT~\cite{almeida2022authentication}. Nuestro diseño usa dos de ellos, el gateway y JWT. No usamos un servidor OAuth completo porque solo hay una aplicación cliente y los usuarios son de una sola institución.
+
+\subsection{Límite de solicitudes}
+
+El filtro \texttt{RequestRateLimiter} usa el algoritmo de cubeta de fichas sobre Redis. Cada llave tiene una cubeta que se llena a un ritmo fijo (el primer número de la tabla~\ref{tab:rutas}) hasta un máximo (el segundo); cada petición gasta una ficha y, sin fichas, el gateway responde 429. La llave es el usuario del JWT, así un estudiante que recarga la página muchas veces no le quita cupo a los demás. En el inicio de sesión todavía no hay usuario y la llave es la IP, para frenar intentos repetidos de adivinar contraseñas.
+
+Los valores salen de RNF-01 y RNF-02. Con 150 usuarios que consultan cada 1 a 3 segundos, una persona hace menos de una petición por segundo, así que 20 por segundo con ráfaga de 40 no frena el uso normal y sí un script descontrolado. Las subidas de documentos tienen un límite de 2 por segundo porque cada una pesa hasta 10~MB. El contador vive en Redis y no en la memoria del gateway, para que valga igual si en E4 hay dos instancias del gateway (riesgo R-09).
+
+\subsection{Errores de un servicio caído}
+
+Cada ruta pasa por un cortocircuito de Resilience4j con una respuesta de reemplazo. El cliente HTTP del gateway espera 2~s para conectar y 5~s para recibir la respuesta. Si el servicio está caído, no responde en ese tiempo o su cortocircuito está abierto, la petición se desvía a \path{/fallback/{servicio}}, que responde 503 con este cuerpo:
+
+\begin{lstlisting}[language=json]
+{"type":"about:blank","title":"Service Unavailable","status":503,
+ "detail":"El servicio de propuestas no está disponible en este momento. Intente de nuevo en unos minutos",
+ "instance":"/api/v1/propuestas/1","codigo":"SERVICIO_NO_DISPONIBLE",
+ "fecha":"2026-12-04T10:15:00-05:00","errores":[]}
+\end{lstlisting}
+
+El campo \texttt{instance} trae la ruta que pidió el usuario y no la de reemplazo, para que el error se pueda relacionar con lo que se estaba haciendo. Los valores del cortocircuito están en la sección~\ref{sec:resiliencia}.

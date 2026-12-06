@@ -1,0 +1,64 @@
+\section{Arquitectura de microservicios}\label{sec:micro}
+
+\subsection{Diagrama de componentes (C4 nivel 3)}
+
+La figura~\ref{fig:c4n3} abre los contenedores del nivel~2 (figura~\ref{fig:c4n2}) y muestra las piezas de cada uno. El archivo editable está en \path{docs/diagramas/c4-nivel3-componentes.drawio}. Los componentes con borde verde ya existen en la prueba de concepto; los demás se construyen en la Semana 7. Las flechas I09, I10 e I11 son las llamadas entre servicios de la tabla~\ref{tab:interacciones}.
+
+\begin{landscape}
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{figuras/c4-nivel3-componentes}
+\caption{Diagrama de componentes de SIC-UTEQ (C4, nivel 3)}\label{fig:c4n3}
+\end{figure}
+\end{landscape}
+
+Los cinco servicios siguen el mismo orden interno, para que cualquiera del equipo pueda leer el código de otro. Arriba está el controlador REST, que recibe lo que le manda el gateway y no decide nada. Debajo, el servicio con las reglas del negocio, que es la única pieza que cambia un estado. Los clientes REST hacia otros servicios llevan siempre tiempo límite y cortocircuito. Abajo está el repositorio, que es lo único que toca la base, junto con la tabla de salida y el publicador de eventos.
+
+\IfFileExists{../evidencias/fotos/e2-bosquejo-servicios.jpg}{%
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.7\textwidth]{../evidencias/fotos/e2-bosquejo-servicios.jpg}
+\caption{Bosquejo a mano de la descomposición en servicios y de las rutas del gateway}\label{fig:bosquejo-e2}
+\end{figure}}{\pendiente{subir evidencias/fotos/e2-bosquejo-servicios.jpg}}
+
+\subsection{Por qué estos servicios y no otros}
+
+ADR-001 fijó la regla de un servicio por subdominio. Para esta entrega había que decidir el dueño de cada historia, y usamos una pregunta: ¿qué servicio necesita que el dato sea exacto para decidir algo? El dato queda en ese servicio. La tabla~\ref{tab:descomposicion} muestra el resultado y el ADR-003 tiene el razonamiento completo.
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}L{2.4cm}L{3.8cm}L{4.4cm}L{4.0cm}@{}}
+\caption{Área del negocio, decisión que protege y datos de cada servicio}\label{tab:descomposicion}\\
+\toprule
+Servicio & Área del negocio & Decisión que necesita el dato exacto & Datos que le pertenecen \\
+\midrule
+\endfirsthead
+\toprule
+Servicio & Área del negocio & Decisión que necesita el dato exacto & Datos que le pertenecen \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+ms-usuarios & Quién es cada persona y qué puede hacer & Emitir un token con el rol correcto & Cuentas, rol, hash BCrypt de la contraseña, tokens de renovación \\
+ms-propuestas & Tema y propuesta, hasta la decisión de la comisión (Art.~49 del reglamento) & Aceptar una propuesta solo con el tema aprobado; no decidir dos veces & Temas, propuestas, tutor elegido, decisión y observaciones, tabla de salida \\
+ms-documentos & El documento de titulación mientras se escribe y se revisa & Aceptar un documento solo si la propuesta está aprobada; habilitar la evaluación cuando el director aprueba & Versiones del documento con SHA-256 y hora de recepción, revisiones, habilitantes, tutorías y sus actas \\
+ms-evaluacion & La sustentación y su resultado legal & Generar el acta solo con las tres calificaciones confirmadas & Resolución con director y tribunal, sustentación, calificaciones, actas y legalización \\
+ms-notificaciones & Avisar a cada persona & No mandar dos veces el mismo aviso & Avisos enviados y pendientes, id de eventos procesados \\
+\end{longtable}
+\endgroup
+
+Consideramos otras dos divisiones. Separar los temas de las propuestas habría dejado la regla \enquote{sin tema aprobado no hay propuesta} repartida entre dos bases, sin una transacción que la proteja. Llevar las tutorías a un servicio propio habría obligado a ms-evaluacion a preguntar a dos servicios antes de abrir una sustentación (documento aprobado y cinco asesorías por corte, Art.~57). Las dos opciones agregaban llamadas en red sin quitar ningún problema.
+
+\subsection{Una base de datos por servicio}\label{sec:bd-servicio}
+
+Cada servicio tiene su base PostgreSQL y nadie más se conecta a ella. En \texttt{docker-compose.yml} esto no depende de la buena voluntad del programador: cada base está en una red de Docker propia (\texttt{red-usuarios}, \texttt{red-propuestas}) a la que solo está conectado su servicio. Si ms-propuestas intentara abrir una conexión a \texttt{bd-usuarios}, el nombre ni siquiera se resolvería.
+
+Las tablas guardan los datos de otros servicios solo como identificadores. La tabla \texttt{propuesta} tiene \texttt{id\_estudiante} e \texttt{id\_tutor}, que son id de ms-usuarios, y no hay clave foránea hacia otra base. Cuando un servicio necesita un dato que no es suyo, lo obtiene de una de dos formas:
+
+\begin{itemize}
+  \item Por la API del dueño, cuando el valor tiene que ser exacto en ese momento. Así ms-propuestas pide nombre y rol a ms-usuarios (I09), ms-documentos pregunta si la propuesta está aprobada (I10) y ms-evaluacion pregunta si el director aprobó el documento (I11).
+  \item Por un evento, cuando basta una copia que puede llegar unos segundos tarde. ms-notificaciones arma el aviso con lo que trae \texttt{propuesta.decidida} y no vuelve a consultar a ms-propuestas.
+\end{itemize}
+
+ms-propuestas guarda además una copia en memoria de los usuarios que ya consultó, con una vida de 10 minutos. Esa copia solo se usa si ms-usuarios no responde, y la respuesta lo dice en el campo \texttt{datosUsuarioDesde}. Los roles y permisos nunca salen de esa copia: salen del JWT.
