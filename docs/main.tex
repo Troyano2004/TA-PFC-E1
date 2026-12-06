@@ -14,6 +14,7 @@
 \usepackage{xurl}
 \usepackage[hidelinks]{hyperref}
 \usepackage{csquotes}
+\usepackage{listings}
 \usepackage[backend=biber,style=ieee]{biblatex}
 \addbibresource{referencias.bib}
 \DefineBibliographyStrings{spanish}{artno = {art.~n.º}}
@@ -23,6 +24,21 @@
 \setlength{\emergencystretch}{2em}
 
 \input{datos}
+
+% Bloques de código y JSON (entrega 2)
+\lstdefinelanguage{json}{morestring=[b]", morecomment=[l]{//}}
+\lstset{
+  basicstyle=\ttfamily\scriptsize,
+  breaklines=true,
+  frame=single,
+  columns=fullflexible,
+  showstringspaces=false,
+  extendedchars=true,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+           {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {¿}{{?`}}1 {¡}{{!`}}1
+}
+\renewcommand{\lstlistingname}{Código}
 
 % Columnas de tabla con texto alineado a la izquierda
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
@@ -59,6 +75,23 @@
 \seccion{13-plan}
 \seccion{14-esqueleto}
 \seccion{15-aportes}
+
+% ----- Entrega 2 -----
+\seccion{20-registro-cambios}
+\seccion{21-arquitectura-microservicios}
+\seccion{22-api-gateway}
+\seccion{23-contrato-api}
+\seccion{24-comunicacion-asincronica}
+\seccion{25-seguridad-servicios}
+\seccion{26-contenerizacion}
+\seccion{27-resiliencia}
+\seccion{28-trazabilidad}
+\seccion{29-cap-pacelc-e2}
+\seccion{29b-riesgos-e2}
+\seccion{30-adr-e2}
+\seccion{31-prueba-concepto}
+\seccion{32-aportes-e2}
+
 \seccion{16-declaracion-ia}
 
 \printbibliography[heading=bibintoc,title={Referencias}]
