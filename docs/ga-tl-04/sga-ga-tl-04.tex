@@ -1,45 +1,53 @@
 \documentclass[12pt,a4paper]{article}
-\usepackage[spanish,es-noquoting]{babel}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage{lmodern}
-\usepackage[margin=2cm]{geometry}
-\usepackage{booktabs}
+\usepackage[spanish]{babel}
+\usepackage[default]{sourcesanspro}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
 \usepackage[hidelinks]{hyperref}
+\urlstyle{same}
 \pagestyle{empty}
+
 \begin{document}
+\begin{tikzpicture}[remember picture, overlay]
+    \draw[line width=0.6pt] ([xshift=1cm,yshift=-1cm]current page.north west) rectangle ([xshift=-1cm,yshift=1cm]current page.south east);
+\end{tikzpicture}
 \begin{center}
-{\large\bfseries UNIVERSIDAD TÉCNICA ESTATAL DE QUEVEDO\par}
-Facultad de Ciencias de la Computación y Diseño Digital\par
-Carrera de Ingeniería de Software\par
-\vspace{0.8cm}
-{\bfseries Aplicaciones Distribuidas} -- Séptimo nivel, paralelo B\par
-GA-TL-04: Taller de diseño y documentación del API REST con OpenAPI 3\par
-Modalidad individual\par
-\vspace{0.6cm}
-{\large\bfseries Estudiante: Rivas Piloso Dayver Yahir\par}
-\vspace{0.6cm}
-Equipo del PFC: grupo BMRZ, proyecto SIC-UTEQ\par
-\vspace{0.3cm}
-\begin{tabular}{ll}
-\toprule
-\textbf{Integrante} & \textbf{Rol} \\
-\midrule
-Bueno Troya Erwin Daniel & Arquitecto \\
-Mendoza Villarroel Elian Jossue & Líder de Desarrollo \\
-Zambrano Triviño Leonel Leonidas & Responsable de Calidad \\
-Rivas Piloso Dayver Yahir & Responsable de Documentación \\
-\bottomrule
-\end{tabular}
-\par\vspace{0.6cm}
-Docente: Ing. Gleiston Cicerón Guerrero Ulloa\par
-Periodo académico: 2026--2027\par
-Fecha de entrega: 5 de diciembre de 2026\par
-\vspace{0.8cm}
-\textbf{Repositorio:}\par\vspace{0.2cm}
-\mbox{\url{https://github.com/Troyano2004/TA-PFC-E1}}\par
-\vspace{0.4cm}
-\textbf{Carpeta del taller en el repositorio:}\par\vspace{0.2cm}
-\mbox{\small\url{https://github.com/Troyano2004/TA-PFC-E1/tree/main/docs/ga-tl-04}}
+    \vspace*{0.3cm}
+    \includegraphics[width=0.27\textwidth]{img/logo_uteq_completo.jpg}\par
+    \vspace{0.8cm}
+    {\LARGE\bfseries UNIVERSIDAD TÉCNICA ESTATAL DE QUEVEDO\par}
+    \vspace{0.4cm}
+    {\large FACULTAD DE CIENCIAS DE LA COMPUTACIÓN\par}
+    \vspace{0.3cm}
+    {\large CARRERA DE SOFTWARE\par}
+    \vspace{0.8cm}
+    {\large\bfseries APLICACIONES DISTRIBUIDAS (ISR-701)\par}
+    \vspace{0.3cm}
+    {\large Séptimo nivel – Paralelo B\par}
+    \vspace{0.3cm}
+    {\large GA-TL-04 —SUM— Taller de diseño y documentación\\del API REST con OpenAPI 3\par}
+    \vspace{0.3cm}
+    {\large Modalidad: individual\par}
+    \vspace{0.3cm}
+    {\large Microservicio ms-propuestas del PFC SIC-UTEQ\par}
+    \vspace{0.8cm}
+    {\large\bfseries Estudiante:\par}
+    \vspace{0.3cm}
+    {\large RIVAS PILOSO DAYVER YAHIR\par}
+    \vspace{0.2cm}
+    {\large Cédula: 1206971937\par}
 \end{center}
+\vfill
+\noindent\textbf{URL del repositorio en GitHub (carpeta del taller):}\\[0.2cm]
+\noindent{\color[HTML]{4A7A8C}\url{https://github.com/Troyano2004/TA-PFC-E1/tree/main/docs/ga-tl-04}}
+
+\vspace{0.6cm}
+\noindent Docente: Gleiston Cicerón Guerrero Ulloa, PhD\\
+Fecha: 5 de diciembre de 2026 (Semana VI)\\
+Periodo académico: SPA 2026-2027
+\vspace*{0.5cm}
 \end{document}
