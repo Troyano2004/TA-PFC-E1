@@ -1,0 +1,102 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[spanish,es-noquoting,es-tabla]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=1.8cm]{geometry}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.0ex plus 0.5ex}{0.5ex}
+\setlist{nosep,leftmargin=1.2em}
+\setlength{\parskip}{0.35em}
+\setlength{\parindent}{0pt}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\pagestyle{plain}
+
+\begin{document}
+
+\begin{center}
+{\large\bfseries GA-TL-04: diseño y documentación del API de ms-propuestas con OpenAPI 3\par}
+\vspace{0.3em}
+Rivas Piloso Dayver Yahir \textperiodcentered{} Aplicaciones Distribuidas, séptimo nivel, paralelo B \textperiodcentered{} UTEQ\\
+Docente: Ing. Gleiston Cicerón Guerrero Ulloa \textperiodcentered{} PFC: SIC-UTEQ (grupo BMRZ) \textperiodcentered{} 5 de diciembre de 2026
+\end{center}
+
+\section{Servicio documentado}
+
+El contrato describe ms-propuestas, el servicio de SIC-UTEQ que guarda los temas, las propuestas de anteproyecto, la decisión de la comisión y el tutor elegido (ADR-003). Atiende HU-12, HU-01 y HU-02, que son el inicio del trámite de titulación: sin tema aprobado no hay propuesta, y sin propuesta aprobada ms-documentos no acepta el primer documento (interacción I10). Los ejemplos usan los datos ficticios del esqueleto de E1 (usuarios 1 a 3, 10, 11 y 20, y sus tres propuestas).
+
+Los archivos están en \path{docs/ga-tl-04/} del repositorio del PFC y no en \path{docs/api/}, porque esa ruta es la del contrato del equipo para E2 (issue \enquote{[E2] Contratos OpenAPI de los servicios}, a cargo de Bueno). Así este taller individual no sobrescribe el trabajo de un compañero.
+
+\section{Decisiones de diseño}
+
+\textbf{Nombres de recursos.} Todas las rutas usan sustantivos en plural bajo \path{/api/v1}: \path{/propuestas}, \path{/propuestas/{idPropuesta}/archivos} y \path{/propuestas/{idPropuesta}/decisiones}. Aprobar o rechazar no es una ruta con verbo (\path{/aprobarPropuesta}); es un \texttt{POST} que crea una decisión. Eso deja un historial consultable con quién decidió, cuándo y con qué observaciones, que es lo que pide HU-02. El tema vive dentro de la propuesta, como decidió ADR-003 (caso 1), y por eso el estado tiene seis valores: \texttt{TEMA\_EN\_REVISION}, \texttt{TEMA\_APROBADO}, \texttt{TEMA\_RECHAZADO}, \texttt{ENVIADA}, \texttt{APROBADA} y \texttt{RECHAZADA}. El estado \texttt{EN\_REVISION} del esqueleto de E1 no aparece porque ninguna operación lo distingue de \texttt{ENVIADA}; queda como punto a revisar con el equipo. La versión va en la ruta para cumplir la mitigación de R-06 (contratos versionados) y los listados se paginan con \texttt{pagina} y \texttt{tamano} (máximo 50).
+
+\textbf{Códigos de estado.} Se usa el código más preciso de RFC~9110~\cite{rfc9110} para cada caso:
+\begin{itemize}
+  \item \texttt{200} en lecturas y en la corrección del tema; \texttt{201} con cabecera \texttt{Location} en las tres creaciones. Si \texttt{POST /propuestas} se repite con la misma \texttt{Idempotency-Key}~\cite{idempotency}, responde \texttt{200} con la propuesta existente en vez de crear otra.
+  \item \texttt{400} cuando el formato no es válido, \texttt{401} sin JWT o con uno vencido (RNF-08), \texttt{403} cuando el rol no alcanza y \texttt{404} cuando no existe la propuesta o el usuario.
+  \item \texttt{409} cuando el estado no permite la acción (subir el PDF con el tema en revisión); \texttt{413} y \texttt{415} para un archivo de más de 10~MB o que no es PDF (HU-01); \texttt{422} para un tema fuera del cronograma (RB-03).
+  \item \texttt{500} sin detalles técnicos y \texttt{503} cuando ms-usuarios no responde en 2000~ms, igual que en el esqueleto de E1 (RNF-05).
+\end{itemize}
+
+\textbf{Formato de errores.} Los siete endpoints devuelven el mismo esquema, \texttt{ProblemaDetalle}, con \path{application/problem+json} de RFC~9457~\cite{rfc9457}: \texttt{type}, \texttt{title}, \texttt{status}, \texttt{detail} e \texttt{instance}, más \texttt{errores} con el campo y el mensaje cuando hay errores de validación. Los errores comunes (401, 404 de propuesta, 500 y 503) se definen una sola vez en \texttt{components/responses}, así no pueden quedar distintos entre endpoints. La autenticación es un esquema \texttt{bearer} con formato JWT~\cite{rfc6750} aplicado a todo el contrato: el token lo firma ms-usuarios y lo valida el API Gateway.
+
+\section{Endpoints y requisitos que atienden}
+
+\begingroup\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}L{1.2cm}L{5.0cm}L{1.8cm}L{1.8cm}Y@{}}
+\toprule
+Método & Ruta (bajo \path{/api/v1}) & Historia & Requisito & Para qué sirve \\
+\midrule
+\texttt{GET} & \path{/propuestas} & HU-02, HU-12 & RF-02, RF-11 & La comisión ve los temas y propuestas pendientes; el estudiante, las suyas. \\
+\texttt{POST} & \path{/propuestas} & HU-12 & RF-11 & El estudiante registra su tema y elige tutor (RB-03). \\
+\texttt{GET} & \path{/propuestas/{idPropuesta}} & HU-01, HU-02 & RF-01, RF-02 & Consulta por id con estudiante y tutor de ms-usuarios. \\
+\texttt{PATCH} & \path{/propuestas/{idPropuesta}} & HU-12 & RF-11 & Corregir un tema rechazado y devolverlo a revisión. \\
+\texttt{POST} & \path{/propuestas/{idPropuesta}/archivos} & HU-01 & RF-01 & Subir el PDF de hasta 10~MB con el tema aprobado. \\
+\texttt{GET} & \path{/propuestas/{idPropuesta}/decisiones} & HU-02 & RF-02 & Historial de quién decidió, cuándo y qué observó. \\
+\texttt{POST} & \path{/propuestas/{idPropuesta}/decisiones} & HU-02, HU-12 & RF-02, RF-11 & Aprobar o rechazar; publica \texttt{propuesta.decidida} para el aviso de HU-03 (RF-10). \\
+\bottomrule
+\end{tabularx}
+\endgroup
+
+\section{Validación y colección de Postman}
+
+El contrato (OpenAPI 3.0.3~\cite{openapi}) valida sin errores en Swagger Editor; la captura con la fecha y la hora del sistema está en \path{docs/ga-tl-04/evidencias/}. La colección tiene las 7 solicitudes con los 53 ejemplos de respuesta copiados del contrato, y el entorno define \texttt{baseUrl} (\path{http://localhost:8080/api/v1}) y \texttt{token}, que se deja vacío en el repositorio.
+
+\section{Aportes}
+
+\begingroup\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}L{3.3cm}Y L{4.6cm}@{}}
+\toprule
+Integrante & Qué hizo & Commits en \path{docs/ga-tl-04/} \\
+\midrule
+Rivas Piloso Dayver Yahir & Eligió ms-propuestas como servicio principal y la ubicación de los archivos; validó el contrato en Swagger Editor y tomó la captura en Chrome; subió los archivos al repositorio. & 03/12 (\texttt{575ea97}): contrato OpenAPI. 04/12 (\texttt{017c0cb}): colección, entorno y captura. 05/12: documento y PDF del SGA. \\
+\bottomrule
+\end{tabularx}
+\endgroup
+
+Uso de IA: Claude (Anthropic) redactó el borrador del contrato a partir de ADR-003, las historias de usuario y el esqueleto de E1, generó la colección desde el contrato con un script, la importó en Postman para comprobarla y redactó este documento. La validación en Swagger Editor, la captura y los commits son del estudiante.
+
+\begingroup\small
+\begin{thebibliography}{9}\setlength{\itemsep}{0pt}
+\bibitem{openapi} OpenAPI Initiative, \enquote{OpenAPI Specification v3.0.3}, 2020. \url{https://spec.openapis.org/oas/v3.0.3}
+\bibitem{rfc9110} R. Fielding, M. Nottingham y J. Reschke, \enquote{HTTP Semantics}, RFC 9110, IETF, 2022. \url{https://www.rfc-editor.org/rfc/rfc9110}
+\bibitem{rfc9457} M. Nottingham, E. Wilde y S. Dalal, \enquote{Problem Details for HTTP APIs}, RFC 9457, IETF, 2023. \url{https://www.rfc-editor.org/rfc/rfc9457}
+\bibitem{rfc6750} M. Jones y D. Hardt, \enquote{The OAuth 2.0 Authorization Framework: Bearer Token Usage}, RFC 6750, IETF, 2012. \url{https://www.rfc-editor.org/rfc/rfc6750}
+\bibitem{idempotency} J. Jena et al., \enquote{The Idempotency-Key HTTP Header Field}, Internet-Draft, IETF httpapi WG. \url{https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/}
+\end{thebibliography}
+\endgroup
+
+\end{document}

@@ -15,6 +15,8 @@ El enunciado pide `docs/api/` para el contrato y la colección, y `docs/` para e
 | `api/GA-TL-04-ms-propuestas.postman_collection.json` | Colección de Postman (v2.1) con las 7 solicitudes y los 53 ejemplos de respuesta del contrato |
 | `api/GA-TL-04-local.postman_environment.json` | Entorno de Postman con `baseUrl` y `token` (vacío) |
 | `evidencias/validacion-swagger-editor.png` | Validación en Swagger Editor con la fecha y la hora del sistema |
+| `ga-tl-04.tex` y `ga-tl-04.pdf` | Documento de 2 páginas: decisiones de diseño, endpoints y requisitos, aportes |
+| `sga-ga-tl-04.tex` y `sga-ga-tl-04.pdf` | PDF de una página que se sube al SGA |
 
 ## Endpoints
 
@@ -34,5 +36,4 @@ Todos bajo `/api/v1` y con `Authorization: Bearer <token>`.
 
 - Swagger Editor: abrir <https://editor.swagger.io>, menú *File → Import file* y elegir `api/openapi.yaml`.
 - Postman: *Import* y elegir los dos JSON de `api/`. Seleccionar el entorno **GA-TL-04 local** y poner un JWT en `token`.
-
-El documento y el PDF del SGA se suben el 5 de diciembre.
+- Documento: `pdflatex ga-tl-04.tex` dos veces dentro de esta carpeta (no usa biber).
