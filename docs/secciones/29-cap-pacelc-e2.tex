@@ -1,0 +1,33 @@
+\section{Actualización del análisis CAP y PACELC}\label{sec:cap-e2}
+
+La tabla~\ref{tab:cap} de E1 se hizo por dato crítico. Con la arquitectura de E2 cada dato tiene un solo servicio dueño (ADR-003), así que ahora se puede decir qué prioriza cada servicio ante una partición de red. La tabla~\ref{tab:cap-servicio} lo resume y agrega los datos que aparecieron en esta entrega.
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}L{2.4cm}L{3.3cm}L{1.4cm}L{7.5cm}@{}}
+\caption{Qué prioriza cada servicio ante una partición}\label{tab:cap-servicio}\\
+\toprule
+Servicio & Dato & PACELC & Comportamiento ante una partición \\
+\midrule
+\endfirsthead
+\toprule
+Servicio & Dato & PACELC & Comportamiento ante una partición \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+ms-usuarios & Cuentas, rol y tokens de renovación (nuevo) & PC/EC & Si la base no confirma, no emite ni renueva tokens. Un token de renovación usado se revoca en la misma transacción que emite el nuevo; con una réplica atrasada se podría usar dos veces. \\
+ms-usuarios & Clave pública (JWKS) en el gateway y en los servicios (nuevo) & PA/EL & La copia descargada sigue validando tokens aunque ms-usuarios no responda; los tokens ya emitidos siguen valiendo hasta que vencen (R-10). \\
+ms-propuestas & Estado del tema y de la propuesta & PC/EC & Igual que en E1. Se agrega el bloqueo optimista: si dos personas deciden a la vez, la segunda recibe 409. \\
+ms-propuestas & Tabla de salida (nuevo) & PC/EC & El evento se escribe en la misma transacción que la decisión; o se guardan los dos, o ninguno. \\
+ms-propuestas & Copia de datos de usuario & PA/EL & Igual que en E1, ahora implementado: hasta 10 minutos de atraso, marcado en \texttt{datosUsuarioDesde}. \\
+ms-documentos & Estado de revisión y validación & PC/EC & Igual que en E1. \\
+ms-documentos & Archivos y versiones & PA/EL & Igual que en E1: se acepta la subida y se registra la hora de recepción. \\
+ms-evaluacion & Tribunal (nuevo dueño), calificaciones y actas & PC/EC & El tribunal pasa a ser de ms-evaluacion (cambio C01) y se trata como las calificaciones: sin confirmación en la primaria no se registra. \\
+ms-notificaciones & Avisos y eventos en cola & PA/EL & Igual que en E1. La cola durable y la tabla de salida hacen que un aviso llegue tarde, pero no se pierda. \\
+Gateway & Contadores del limitador en Redis (nuevo) & PA/EL & Si Redis no responde, el limitador deja pasar las peticiones; es mejor eso que bloquear a todos (R-11). \\
+\end{longtable}
+\endgroup
+
+Al final, ms-usuarios, ms-propuestas, ms-documentos y ms-evaluacion priorizan la consistencia para los datos que habilitan otra acción o tienen valor legal, y la disponibilidad para las copias y los avisos. ms-notificaciones y el limitador del gateway priorizan la disponibilidad en todo. En ms-propuestas conviven los dos gracias a la tabla de salida: la decisión es PC/EC, su aviso es PA/EL, y una caída del broker no puede dejar una decisión guardada sin su evento.

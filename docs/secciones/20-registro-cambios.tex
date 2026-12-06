@@ -1,0 +1,67 @@
+\clearpage
+\part*{Entrega 2: microservicios, contrato del API y contenedores}
+\addcontentsline{toc}{part}{Entrega 2: microservicios, contrato del API y contenedores}
+
+\section{Registro de cambios respecto de la entrega 1}\label{sec:cambios}
+
+Las secciones~\ref{sec:rf} a~\ref{sec:aportes} son las de la entrega 1. No las tocamos, para que se vea de dónde partimos. Lo que cambió en esta entrega se explica en las secciones siguientes y se resume en la tabla~\ref{tab:cambios}. En cada fila está el cambio, lo que lo motivó y el ADR donde quedó.
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}L{0.7cm}L{3.3cm}L{3.6cm}L{5.4cm}L{1.6cm}@{}}
+\caption{Cambios de arquitectura respecto de la entrega 1}\label{tab:cambios}\\
+\toprule
+N.º & Decisión de E1 & Qué lo motivó & Cambio realizado & Registro \\
+\midrule
+\endfirsthead
+\toprule
+N.º & Decisión de E1 & Qué lo motivó & Cambio realizado & Registro \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+C01 & HU-09 (director y tribunal) atendida entre ms-propuestas y ms-evaluacion (tabla~\ref{tab:hu}) & Al armar la tabla de rutas, una misma historia tenía dos servicios dueños del tribunal & HU-09 pasa entera a ms-evaluacion, que es quien necesita el tribunal exacto para calificar. ms-propuestas solo guarda el tutor que elige el estudiante & ADR-003 \\
+C02 & Bases de datos PostgreSQL desde E3; en E1 los datos estaban en memoria & La prueba de concepto de E2 exige dos servicios con su base & ms-usuarios y ms-propuestas ya tienen su propia base, con migraciones Flyway. Las otras tres llegan con sus servicios en la Semana 7. La réplica sigue en E3 & ADR-005 \\
+C03 & Patrón outbox para los eventos en E3 (riesgo R-02 y ADR-002) & Sin outbox, un evento se pierde si RabbitMQ cae justo después de guardar la decisión (R-04) & Tabla \texttt{evento\_saliente} en ms-propuestas desde E2; el evento se marca publicado cuando RabbitMQ lo confirma & ADR-004 \\
+C04 & El gateway valida el JWT y los servicios confían en él & Haindl et al.~\cite{haindl2024interservice} señalan la autenticación entre servicios como el punto menos atendido & Cada servicio vuelve a comprobar la firma con la JWKS de ms-usuarios y el JWT del usuario se reenvía en las llamadas entre servicios & ADR-004 \\
+C05 & Rutas sin versión: \path{/api/propuestas/{id}} & R-06 ya pedía contratos versionados & Todas las rutas pasan a \path{/api/v1/...}; las de E1 dejan de existir & Contrato \\
+C06 & Errores con un JSON propio: \texttt{\{"error": "..."\}} & La guía pide un formato único de errores & Se adopta \emph{Problem Details} (RFC~9457~\cite{rfc9457}) con tres campos propios, en el gateway y en los servicios & Contrato \\
+C07 & Tiempo límite de 2000~ms hacia ms-usuarios & Con 2000~ms y un reintento, el 503 podía tardar más de los 2,5~s de RNF-05 & Conexión 500~ms, lectura 1500~ms, reintento solo si la conexión se rechaza, cortocircuito con límite de 2~s & ADR-004 \\
+C08 & Tres roles: estudiante, docente y coordinador & El contexto de E1 nombra al administrador como actor & Se agrega el rol \texttt{ADMINISTRADOR}. La comisión formativa usa el rol \texttt{COORDINADOR} & ADR-003 \\
+C09 & Contenedores del nivel~2 sin limitador de solicitudes & La mitigación de R05 pide límites por IP y por usuario & Redis como base propia del gateway para el limitador. Aparece en el nivel~3 dentro del gateway; el nivel~2 lo trata como parte del contenedor del gateway & ADR-005 \\
+C10 & Puertos 8081 y 8082 abiertos en la computadora & La mitigación de R05 pide exponer solo el punto de entrada & Con Docker Compose solo el gateway publica un puerto (8080) & ADR-005 \\
+\end{longtable}
+\endgroup
+
+\subsection{Observaciones recibidas}
+
+La tabla~\ref{tab:observaciones} recoge las observaciones de la calificación de la entrega~1 (nota del equipo 7,25) y las de la revisión de diseño de FORM-TL-02, con lo que se hizo con cada una.
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}L{2.0cm}L{4.4cm}L{2.0cm}L{6.2cm}@{}}
+\caption{Observaciones y su tratamiento}\label{tab:observaciones}\\
+\toprule
+Origen & Observación & ¿Se aplicó? & Cambio o razón \\
+\midrule
+\endfirsthead
+\toprule
+Origen & Observación & ¿Se aplicó? & Cambio o razón \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Calificación de E1 & La portada del SGA decía Facultad de Ciencias de la Computación y Diseño Digital & Sí & Se corrigió en \texttt{docs/datos.tex}; el cambio aparece en la portada y en el PDF del SGA. \\
+Calificación de E1 & Commits masivos al final y documento subido casi todo el último día & Sí & En E2 cada integrante sube su parte en commits pequeños, en días distintos entre el 2 y el 6 de diciembre, con sus propios issues en el tablero. \\
+Calificación de E1 & Explicar cómo evolucionó el bosquejo hasta el C4 & Sí & La sección~\ref{sec:micro} pone el bosquejo a mano de E2 junto al diagrama de nivel~3 y explica las decisiones que salieron de él (ADR-003). \\
+Calificación de E1 & Justificar REST frente a mensajería con datos & Parcial & La sección~\ref{sec:asincronica} separa lo que va por REST (alguien espera la respuesta) de lo que va por RabbitMQ (avisos), y la tabla~\ref{tab:resiliencia} fija los tiempos de cada llamada. Las cifras medidas de latencia salen de la prueba de carga de la Semana 7 (RNF-01). \\
+Calificación de E1 & La justificación de la arquitectura distribuida no discute los costos de distribuir & Sí & Los costos quedan en las consecuencias de ADR-004 y ADR-005, en la tabla~\ref{tab:cap-servicio} y en los riesgos R-11 a R-16 (sección~\ref{sec:riesgos-e2}). \\
+Calificación de E1 & Dos trabajos relacionados son de revistas de bajo impacto & Parcial & La sección de trabajos relacionados de E1 no se cambió. Las cinco referencias nuevas son de IEEE Access, Applied Sciences, Computers \& Security, JSERD y un RFC. \\
+Calificación de E1 & La trazabilidad de los requisitos a las entrevistas es parcial & No & La matriz de E2 (sección~\ref{sec:trazabilidad}) une requisitos con servicios y endpoints. Volver a las fuentes de la entrevista queda para E3. \\
+FORM-TL-02 & Al cierre de esta entrega no habíamos recibido observaciones del docente sobre el nivel 3 & -- & No hubo cambios que aplicar. Si llegan observaciones, se registran aquí con su ADR. \\
+\end{longtable}
+\endgroup
+
+Revisamos otros dos puntos de E1 y los dejamos igual. Seguimos con REST entre servicios y no con gRPC, porque cada llamada lleva un solo objeto pequeño y el presupuesto de RNF-01 es de 500~ms; si la prueba de carga de la Semana 7 muestra otra cosa, lo volveremos a ver. Y uteq-export sigue atendiendo lo que todavía no se migra, para lo cual el gateway ya tiene la ruta \texttt{legado}.

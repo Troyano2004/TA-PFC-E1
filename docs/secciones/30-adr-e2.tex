@@ -1,0 +1,33 @@
+\section{Nuevos registros de decisiones de arquitectura}\label{sec:adr-e2}
+
+Los tres ADR de esta entrega están completos en \path{docs/adr/}. Aquí va el resumen de cada uno, con el mismo formato de la sección~\ref{sec:adr}.
+
+\subsection{ADR-003: descomposición en servicios}
+
+\textit{Contexto.} ADR-001 nombró cinco servicios, pero no dijo de quién era cada dato ni qué pasaba con tres historias dudosas: el tema antes de la propuesta (HU-12), las tutorías (HU-04 y HU-13) y la asignación de director y tribunal (HU-09), que en E1 tenía dos dueños.
+
+\textit{Opciones.} (A) Un servicio por entidad: servicios pequeños, pero casi toda acción cruzaría dos o tres bases. (B) Los cinco servicios de ADR-001, con una regla para asignar cada dato: queda en el servicio que necesita que sea exacto para decidir algo.
+
+\textit{Decisión.} Opción B. Los temas quedan en ms-propuestas, las tutorías en ms-documentos y HU-09 entera en ms-evaluacion. Cada servicio tiene su base y Docker la aísla en una red propia.
+
+\textit{Consecuencias.} Las decisiones PC/EC se toman dentro de una sola base y cada ruta del contrato tiene un solo destino. A cambio, ms-documentos es el servicio más grande; si crece demasiado, las tutorías son las primeras candidatas a salir.
+
+\subsection{ADR-004: comunicación sincrónica y asincrónica}
+
+\textit{Contexto.} ADR-002 dejó para después el outbox, la configuración del cortocircuito y la forma de los eventos. Sin outbox, un evento se pierde si RabbitMQ cae justo después de guardar. Y si solo el gateway revisa el JWT, cualquiera en la red interna llama a los servicios sin credenciales~\cite{haindl2024interservice}.
+
+\textit{Opciones.} Para publicar: directo después de guardar, tabla de salida o captura de cambios de la base con Debezium. Para el JWT: solo en el gateway o en el gateway y en cada servicio.
+
+\textit{Decisión.} Tabla de salida desde E2, con confirmación del broker antes de marcar el evento como publicado. Exchange \texttt{sic.eventos} de tipo topic, cola durable y cola de fallidos. Todos los eventos con \texttt{idEvento}, \texttt{tipo}, \texttt{version} y \texttt{ocurridoEn}. JWT comprobado en el gateway y en cada servicio, y reenviado en las llamadas entre servicios.
+
+\textit{Consecuencias.} Con RabbitMQ o ms-notificaciones caídos se sigue trabajando y los avisos llegan después. Un aviso puede tardar hasta 2~s y la tabla de salida necesita limpieza periódica.
+
+\subsection{ADR-005: estrategia de contenerización}
+
+\textit{Contexto.} El sistema tiene que levantarse con un comando en cinco computadoras distintas, desde un repositorio público y sin pedir JDK ni Maven instalados.
+
+\textit{Opciones.} Para la imagen: copiar un \texttt{.jar} compilado en la computadora, una sola etapa con JDK y Maven, o dos etapas. Para orquestar: Docker Compose o Kubernetes local.
+
+\textit{Decisión.} Dockerfile en dos etapas con JRE Alpine y usuario sin privilegios, Docker Compose con cinco redes, volúmenes con nombre, secretos en \texttt{.env}, healthcheck en cada contenedor y orden de arranque por estado de salud. Solo el gateway publica un puerto.
+
+\textit{Consecuencias.} Basta Docker Desktop y el \texttt{.env}; el repositorio no entrega credenciales. La primera construcción tarda varios minutos y las imágenes base hay que revisarlas cada entrega~\cite{mills2023longitudinal}.

@@ -21,6 +21,8 @@ Por dentro, los cinco servicios tienen el mismo orden, así cualquiera del equip
 \caption{Bosquejo a mano de la descomposición en servicios y de las rutas del gateway}\label{fig:bosquejo-e2}
 \end{figure}}{\pendiente{subir evidencias/fotos/e2-bosquejo-servicios.jpg}}
 
+El bosquejo de la figura~\ref{fig:bosquejo-e2} lo hicimos antes del diagrama. Ahí ya estaban las rutas del gateway, los cinco servicios y RabbitMQ, pero cada servicio era una sola caja y Redis aparecía solo como una palabra dentro del gateway. Al pasarlo al nivel~3 abrimos cada servicio en sus componentes, apareció la tabla de salida junto al repositorio y Redis quedó como un contenedor aparte. También corregimos la flecha I11: en el bosquejo salía de ms-documentos, y en realidad es ms-evaluacion quien le pregunta a ms-documentos si el director aprobó el documento.
+
 \subsection{Por qué estos servicios y no otros}
 
 ADR-001 fijó la regla de un servicio por subdominio. En esta entrega había que decidir quién es dueño de cada historia. Para eso nos hicimos una sola pregunta: ¿qué servicio necesita que el dato sea exacto para decidir algo? El dato queda en ese servicio. La tabla~\ref{tab:descomposicion} muestra el resultado y el ADR-003 tiene el razonamiento completo.
