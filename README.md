@@ -21,7 +21,7 @@ Al inicio de la grabación, la Ing. Jessica Ponce da su consentimiento expreso p
 
 ## Video de presentación de la entrega 2
 
-Enlace: **PENDIENTE: pegar aquí el enlace al video de 5 a 7 minutos**
+Enlace: https://youtu.be/u7DvrlCeZoI
 
 ## Estructura
 
