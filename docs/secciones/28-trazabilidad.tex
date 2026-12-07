@@ -1,6 +1,6 @@
 \section{Matriz de trazabilidad}\label{sec:trazabilidad}
 
-La tabla~\ref{tab:trazabilidad} une cada requisito funcional de la entrega~1 con su historia, el servicio que lo atiende y los endpoints y eventos que lo implementan. Las rutas son las de \path{api/openapi.yaml} sin el prefijo \path{/api/v1}. El asterisco identifica las operaciones marcadas como implementadas en el YAML. En RF-01, el prototipo recibe el título, el resumen y el tutor en JSON; la carga del PDF corresponde a la siguiente etapa.
+La tabla~\ref{tab:trazabilidad} une cada requisito funcional de la entrega~1 con su historia, el servicio que lo atiende y los endpoints y eventos que lo implementan. Las rutas son las de \path{api/openapi.yaml} sin el prefijo \path{/api/v1}. El asterisco marca las operaciones que en el YAML dicen \texttt{implementado}. En RF-01 el prototipo recibe el título, el resumen y el tutor en JSON; subir el PDF queda para la Semana 7.
 
 \begingroup
 \footnotesize
@@ -43,7 +43,7 @@ Los doce requisitos funcionales tienen al menos un servicio y un endpoint. Las t
   \item ms-documentos: RF-04, RF-05, RF-07, RF-09 (habilitantes) y RF-12.
   \item ms-evaluacion: RF-03, RF-06, RF-08 y RF-09 (legalización).
   \item ms-notificaciones: RF-10.
-  \item ms-usuarios no tiene un requisito funcional propio, igual que en E1, porque ninguno habla de crear cuentas. Atiende RNF-08: es el único que emite el JWT y sin él ninguna historia puede comprobar quién hace la petición. Lo dejamos en la matriz para que ningún servicio quede sin requisito.
+  \item ms-usuarios no tiene un requisito funcional propio, igual que en E1, porque ninguno habla de crear cuentas. Atiende RNF-08: es el único que emite el JWT y sin él ninguna historia puede comprobar quién hace la petición. Por eso aparece en la matriz con ese requisito.
 \end{itemize}
 
 RF-09 aparece dos veces porque tiene dos partes: validar los documentos habilitantes, que hace ms-documentos, y verificar la autenticidad al legalizar, que hace ms-evaluacion con el SHA-256 que guardó ms-documentos al validar. Las 28 operaciones del contrato están en la tabla; ninguna existe sin una fila que la justifique.
